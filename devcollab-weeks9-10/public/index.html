@@ -8,6 +8,7 @@
     <title>DevCollab · Projects</title>
     <link rel="stylesheet" href="/styles.css">
     <script src="/app.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js"></script>
 </head>
 
 <body>
@@ -38,7 +39,19 @@
                 <span>DevCollab</span></a>
             <nav><button class="nav-item active" id="navProjects" type="button">▦ &nbsp; Projects</button><button
                     class="nav-item" id="navShared" type="button">♧ &nbsp; Shared with me</button><button
-                    class="nav-item" id="navSessions" type="button">◷ &nbsp; Active sessions</button></nav>
+                    class="nav-item" id="navSessions" type="button">◷ &nbsp; Active sessions</button>
+    <button class="nav-item" id="navTasks" type="button">
+        ☑ &nbsp; My Tasks
+    </button>
+    <button class="nav-item" id="navNotifications" type="button">
+        ♢ &nbsp; Notifications
+    </button>
+    
+    <button class="nav-item" id="navAnalytics" type="button">
+      ▥ &nbsp; Analytics
+    </button>
+    </nav>
+
             <div class="sidebar-foot"><div id="currentUsername"></div><button id="logoutButton" type="button">Logout</button><span class="avatar">DC</span><span>Student workspace<small>Week 9–10
                         prototype</small></span></div>
         </aside>
@@ -62,9 +75,14 @@
                 <div id="status" role="status" aria-live="polite"></div>
                 <div id="projectGrid" class="project-grid"></div>
             </section>
-            <section id="editorView" class="editor-view hidden" aria-label="Project editor">
+
+    <section id="activityView" class="hidden">
+        <div id="activityContent"></div>
+    </section>
+
+    <section id="editorView" class="editor-view hidden" aria-label="Project editor">
                 <div class="editor-toolbar"><button id="backDashboard" class="ghost">← Back to projects</button><strong
-                        id="editorProjectName">Project</strong><span class="pill">● Demo editor</span></div>
+                        id="editorProjectName">Project</strong></div>
                 <div class="editor-layout">
                     <aside class="files-panel"><strong>FILES</strong><button class="file-row active" data-file="app">▤
                             &nbsp; App.js</button><button class="file-row" data-file="css">▤ &nbsp;
@@ -72,33 +90,27 @@
                     </aside>
                     <div class="code-pane">
                         <div class="code-top">
-  <span id="fileLabel">App.js</span>
-
-  <div class="editor-actions">
-    <button id="saveCode" class="primary small" type="button">
-      Save
-    </button>
-
-    <button id="runPreview" class="primary small" type="button">
-      ▶ Preview
-    </button>
-  </div>
-</div>
-                                <textarea
-  id="codeContent"
-  class="code-editor"
-  spellcheck="false"
-  aria-label="Code editor"
-></textarea>
-                        <p class="editor-note">Read-only sample code for Week 10. Real editing and synchronization are
-                            future milestones.</p>
+                            <span id="fileLabel">App.js</span>
+                            <div class="editor-actions">
+                                <button id="flagLine" class="primary small" type="button">Flag Line</button>
+<button id="saveCode" class="primary small" type="button" disabled>Save</button>
+                                <button id="runPreview" class="primary small" type="button">▶ Preview</button>
+<button id="liveEditingButton" class="outline small" type="button">Live Editing</button>
+<span id="liveEditingStatus"></span>
+                            </div>
+                        </div>
+                        <textarea id="codeContent" class="code-editor" spellcheck="false"
+                            aria-label="Code editor" maxlength="15000" disabled></textarea>
+<div id="monacoContainer" class="monaco-container" hidden></div>
+                        <p id="editorStatus" class="editor-note" role="status"></p>
                     </div>
                     <aside class="right-panel">
                         <div class="tabs" role="tablist"><button class="tab active" data-tab="chat" role="tab"
                                 aria-selected="true">Chat</button><button class="tab" data-tab="members" role="tab"
-                                aria-selected="false">Members</button><button class="tab" data-tab="preview" role="tab"
-                                aria-selected="false">Preview</button></div>
+                                aria-selected="false">Members</button><button class="tab" data-tab="flags" role="tab" aria-selected="false">Flags</button><button class="tab" data-tab="preview" role="tab"
+                                aria-selected="false">Preview</button><button class="tab" data-tab="console" role="tab" aria-selected="false">Console</button><button class="tab" data-tab="meeting" role="tab" aria-selected="false">Meeting</button><button class="tab" data-tab="ai" role="tab" aria-selected="false">AI</button></div>
                         <div id="panelContent" class="panel-content"></div>
+<div id="meetingHost" hidden></div>
                     </aside>
                 </div>
             </section>
@@ -124,6 +136,22 @@
                     type="submit" class="primary">Create Project</button></div>
         </form>
     </dialog>
+    <dialog id="fileConflictDialog" aria-labelledby="fileConflictTitle" aria-describedby="fileConflictHelp">
+        <form id="fileConflictForm">
+            <div class="modal-heading"><h2 id="fileConflictTitle">Resolve save conflicts</h2></div>
+            <p id="fileConflictHelp">Another developer changed these files. Choose a version or combine the edits in each file.</p>
+            <div id="fileConflictEntries"></div>
+            <div class="modal-actions">
+                <button type="button" id="keepEditing" class="outline">Keep editing</button>
+                <button type="submit" id="saveResolution" class="primary" disabled>Save resolution</button>
+            </div>
+        </form>
+    </dialog>
+<script src="/meeting.js"></script>
+<script src="/vendor/collab-libs.js"></script>
+<script src="/collab.js"></script>
+<script src="/ai.js"></script>
+<script src="/analytics.js"></script>
 </body>
 
 </html>
