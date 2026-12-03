@@ -1,5 +1,8 @@
 'use strict';
-const { test, after } = require('node:test');
+
+require('./test-db');
+const db = require('../server/db');
+const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -21,6 +24,26 @@ const child = spawn(process.execPath, ['server/index.js'], {
   stdio: 'pipe'
 });
 process.on('exit', () => child.kill());
+
+before(async () => {
+  await db.query(`
+    TRUNCATE users, projects
+    RESTART IDENTITY CASCADE
+  `);
+
+  await db.query(`
+    INSERT INTO projects (id, name, is_public)
+    VALUES
+      ('sample-web', 'Web Project', true),
+      ('sample-portfolio', 'Portfolio', true),
+      ('sample-ecom', 'E-commerce', true)
+  `);
+});
+
+after(async () => {
+  await db.pool.end();
+});
+
 after(() => {
   child.kill();
   fs.rmSync(dir, { recursive: true, force: true });
@@ -75,7 +98,11 @@ test('project CRUD, input validation, persistence and static page', async () => 
   const patch = await call('PATCH', '/api/projects/' + project.id, { name: 'Updated Project' }, cookie);
   assert.equal(patch.status, 200);
 
-  const persisted = JSON.parse(fs.readFileSync(path.join(dir, 'projects.json'), 'utf8'));
+
+const { rows: persisted } = await db.query(
+  'SELECT id, name, owner_id AS "ownerId" FROM projects'
+);
+
   assert(persisted.some(p => p.id === project.id && p.name === 'Updated Project' && p.ownerId));
 
   const removed = await call('DELETE', '/api/projects/' + project.id, null, cookie);
@@ -112,7 +139,7 @@ test('permissions: login required, owner-only changes, private projects hidden',
   assert.equal((await call('PATCH', '/api/projects/' + pub.id, { name: 'Hacked' })).status, 401);
 
   // Файлы: чужой не может сохранить (403), аноним (401), владелец может (200)
-  const files = { files: { app: 'a', css: 'b', html: 'c' } };
+  const files = { revision: 0, files: { app: 'a', css: 'b', html: 'c' } };
   assert.equal((await call('PUT', `/api/projects/${pub.id}/files`, files, bob)).status, 403);
   assert.equal((await call('PUT', `/api/projects/${pub.id}/files`, files)).status, 401);
   assert.equal((await call('PUT', `/api/projects/${pub.id}/files`, files, alice)).status, 200);
@@ -127,7 +154,7 @@ test('members: owner adds and removes members, members can edit files', async ()
   const stranger = await signIn('sam');
 
   const project = (await (await call('POST', '/api/projects', { name: 'Team project', visibility: 'private' }, owner)).json()).project;
-  const files = { files: { app: 'a', css: 'b', html: 'c' } };
+  const files = { revision: 0, files: { app: 'a', css: 'b', html: 'c' } };
 
   // Before being added, Mike cannot even see the private project
   assert.equal((await call('GET', '/api/projects/' + project.id, null, mate)).status, 404);

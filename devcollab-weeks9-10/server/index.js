@@ -37,16 +37,21 @@ function send(res, status, payload, extraHeaders = {}) {
   res.end(JSON.stringify(payload));
 }
 
-async function bodyJSON(req) {
+async function bodyJSON(req, maxLength = 20000) {
+  req.setEncoding('utf8');
+
   let text = '';
+
   for await (const chunk of req) {
     text += chunk;
-    if (text.length > 20000) {
+
+    if (text.length > maxLength) {
       const e = Error('Request body too large');
       e.status = 413;
       throw e;
     }
   }
+
   try {
     return JSON.parse(text);
   } catch {
@@ -55,7 +60,6 @@ async function bodyJSON(req) {
     throw e;
   }
 }
-
 function validate(obj, patch = false) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return 'Invalid project object';
   if (!patch || Object.hasOwn(obj, 'name')) {
@@ -153,6 +157,78 @@ async function listMembersForProject(project) {
 }
 
 async function handleAPI(req, res, url) {
+  if (await require('./analytics').handleAnalytics(
+    req, res, url, send
+  )) return;
+
+  if (await require('./ai').handleAI(
+    req, res, url, send, bodyJSON
+  )) return;
+
+
+  // Active collaboration sessions
+  if (url.pathname === '/api/sessions/active') {
+    if (req.method !== 'GET') {
+      return send(res, 405, { error: 'Method not allowed' });
+    }
+
+    const user = await requireUser(req, res);
+    if (!user) return;
+
+    const sessions = new Map();
+
+    for (const ws of chatServer.clients) {
+      if (ws.readyState !== 1 || !ws.user || !ws.projectId) {
+        continue;
+      }
+
+      const activeUser = await getUser(ws.request);
+      if (!activeUser || activeUser.id !== ws.user.id) continue;
+
+      const ctx = await getProjectWithAccess(
+        ws.projectId,
+        activeUser
+      );
+
+      if (!ctx?.canEdit) continue;
+
+      if (!sessions.has(ws.projectId)) {
+        sessions.set(ws.projectId, {
+          project: ctx.project,
+          users: new Map()
+        });
+      }
+
+      sessions.get(ws.projectId).users.set(
+        activeUser.id,
+        {
+          id: activeUser.id,
+          username: activeUser.username
+        }
+      );
+    }
+
+    const result = [];
+
+    for (const session of sessions.values()) {
+      const access = await getProjectWithAccess(
+        session.project.id,
+        user
+      );
+
+      if (!access?.canEdit) continue;
+
+      result.push({
+        project: session.project,
+        users: [...session.users.values()],
+        online: session.users.size
+      });
+    }
+
+    return send(res, 200, { sessions: result });
+  }
+
+
   if (await handleFlagRoutes(req, res, url.pathname)) return;
 
   if (url.pathname === '/api/health' && req.method === 'GET') {
@@ -216,61 +292,203 @@ async function handleAPI(req, res, url) {
   const id = parts[2];
 
   // Файлы проекта: GET / PUT /api/projects/:id/files
+
   if (parts.length === 4 && parts[3] === 'files' && id) {
-    if (req.method !== 'GET' && req.method !== 'PUT') {
+    if (!['GET', 'PUT'].includes(req.method)) {
       return send(res, 405, { error: 'Method not allowed' });
     }
 
     const user = await getUser(req);
     const ctx = await getProjectWithAccess(id, user);
+
     if (!ctx || !ctx.canView) {
       return send(res, 404, { error: 'Project not found' });
     }
 
-    if (req.method === 'PUT') {
-      if (!user) return send(res, 401, { error: 'Please log in' });
-      if (!ctx.canEdit) return send(res, 403, { error: 'Only the owner and members can change files' });
-    }
+    const keys = ['app', 'css', 'html'];
+    let input;
 
-    if (req.method === 'GET') {
-      const { rows } = await db.query(
-        'SELECT filename, content FROM project_files WHERE project_id = $1',
-        [id]
-      );
-      const files = {};
-      for (const r of rows) {
-        files[r.filename] = r.content;
+    if (req.method === 'PUT') {
+      if (!user) {
+        return send(res, 401, { error: 'Please log in' });
       }
-      return send(res, 200, { files });
-    }
 
-    if (req.method === 'PUT') {
-      const input = await bodyJSON(req);
-      const keys = ['app', 'css', 'html'];
+      if (!ctx.canEdit) {
+        return send(res, 403, {
+          error: 'Only the owner and members can change files'
+        });
+      }
+
+      input = await bodyJSON(req, 271000);
+
       if (
-        !input.files ||
+        !input?.files ||
         typeof input.files !== 'object' ||
         Array.isArray(input.files) ||
-        !keys.every((key) => typeof input.files[key] === 'string' && input.files[key].length <= 15000)
+        !keys.every(key =>
+          typeof input.files[key] === 'string' &&
+          input.files[key].length <= 15000
+        )
       ) {
-        return send(res, 400, { error: 'Invalid project files' });
+        return send(res, 400, {
+          error: 'Invalid project files'
+        });
       }
 
-      const savedFiles = {};
-      for (const key of keys) {
-        savedFiles[key] = input.files[key];
-        await db.query(
-          `INSERT INTO project_files (project_id, filename, content, updated_at)
-           VALUES ($1, $2, $3, now())
-           ON CONFLICT (project_id, filename)
-           DO UPDATE SET content = EXCLUDED.content, updated_at = now()`,
-          [id, key, input.files[key]]
+      if (
+        !Number.isSafeInteger(input.revision) ||
+        input.revision < 0
+      ) {
+        return send(res, 400, {
+          error: 'A valid file revision is required'
+        });
+      }
+    }
+
+    const client = await db.pool.connect();
+
+    try {
+      await client.query('BEGIN');
+
+      const { rows: projects } = await client.query(
+        `SELECT files_revision, owner_id, is_public
+         FROM projects
+         WHERE id = $1
+         FOR UPDATE`,
+        [id]
+      );
+
+      if (!projects.length) {
+        await client.query('ROLLBACK');
+        return send(res, 404, {
+          error: 'Project not found'
+        });
+      }
+
+      const project = projects[0];
+
+      const { rows: members } = await client.query(
+        `SELECT user_id FROM project_members
+         WHERE project_id = $1 AND user_id = $2`,
+        [id, user?.id || null]
+      );
+
+      const isOwner = !!user && project.owner_id === user.id;
+      const canEdit = isOwner || members.length > 0;
+      const canView = canEdit || project.is_public || !project.owner_id;
+
+      if (!canView || (req.method === 'PUT' && !canEdit)) {
+        await client.query('ROLLBACK');
+
+        return send(res, canView ? 403 : 404, {
+          error: canView ? 'Access denied' : 'Project not found'
+        });
+      }
+
+      let revision = project.files_revision;
+
+      const { rows } = await client.query(
+        `SELECT filename, content
+         FROM project_files
+         WHERE project_id = $1`,
+        [id]
+      );
+
+      const currentFiles = {};
+
+      for (const row of rows) {
+        currentFiles[row.filename] = row.content;
+      }
+
+      if (req.method === 'GET') {
+        await client.query('COMMIT');
+
+        return send(res, 200, {
+          files: currentFiles,
+          revision
+        });
+      }
+
+
+if (collabServer.hasActiveProject(id)) {
+        await client.query('ROLLBACK');
+
+        return send(res, 409, {
+          error: 'Live Editing is active in this project.',
+          code: 'LIVE_EDITING_ACTIVE',
+          files: currentFiles,
+          revision
+        });
+      }
+
+      if (input.revision !== revision) {
+        await client.query('ROLLBACK');
+
+        return send(res, 409, {
+          error: 'The shared files have changed since you loaded them.',
+          code: 'FILE_REVISION_CONFLICT',
+          files: currentFiles,
+          revision
+        });
+      }
+
+      const changed = keys.some(
+        key => currentFiles[key] !== input.files[key]
+      );
+
+      if (changed) {
+        for (const key of keys) {
+          await client.query(
+            `INSERT INTO project_files
+               (project_id, filename, content, updated_at)
+             VALUES ($1, $2, $3, now())
+             ON CONFLICT (project_id, filename)
+             DO UPDATE SET
+               content = EXCLUDED.content,
+               updated_at = now()`,
+            [id, key, input.files[key]]
+          );
+        }
+
+        const result = await client.query(
+          `UPDATE projects
+           SET files_revision = files_revision + 1
+           WHERE id = $1
+           RETURNING files_revision`,
+          [id]
         );
+
+        revision = result.rows[0].files_revision;
+
+        await require('./activity').trackActivity(
+          id,
+          user.id,
+          'code_saved',
+          { revision },
+          client
+        );
+
       }
 
-      return send(res, 200, { message: 'Files saved successfully', files: savedFiles });
+      await client.query('COMMIT');
+
+      return send(res, 200, {
+        message: 'Files saved successfully',
+        files: changed
+          ? Object.fromEntries(keys.map(key => [key, input.files[key]]))
+          : currentFiles,
+        revision
+      });
+
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
     }
   }
+
+
 
   // Участники проекта: GET / POST /api/projects/:id/members, DELETE /api/projects/:id/members/:userId
   if (parts[3] === 'members' && id && (parts.length === 4 || parts.length === 5)) {
@@ -464,6 +682,10 @@ const server = http.createServer((req, res) => {
   };
   work();
 });
+
+const chatServer = require('./chat').attachChat(server);
+require('./meeting').attachMeeting(server);
+const collabServer = require('./collab').attachCollab(server);
 
 if (require.main === module) {
   server.listen(PORT, () => console.log(`DevCollab running at http://localhost:${PORT}`));
