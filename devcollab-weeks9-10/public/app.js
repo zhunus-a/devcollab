@@ -2247,6 +2247,13 @@ function setEditorFullscreen(on) {
     $('#togglePanels').textContent = 'Hide panels';
     $('#togglePanels').setAttribute('aria-pressed', 'false');
   }
+  // On narrow screens the side panel would take space from the code:
+  // start full screen with it hidden ("Show panels" brings it back).
+  if (on && matchMedia('(max-width: 900px)').matches) {
+    layout.classList.add('panels-hidden');
+    $('#togglePanels').textContent = 'Show panels';
+    $('#togglePanels').setAttribute('aria-pressed', 'true');
+  }
   if (on && !document.fullscreenElement && layout.requestFullscreen) {
     layout.requestFullscreen().catch(() => {}); // the CSS layout still applies
   } else if (!on && document.fullscreenElement) {

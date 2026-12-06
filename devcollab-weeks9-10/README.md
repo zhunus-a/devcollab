@@ -1,114 +1,242 @@
 # DevCollab — Collaborative Coding Platform
 
-DevCollab is a web-based collaborative development
-platform created as a university Web Programming
-course project.
+DevCollab is a web platform where students and developers work on small
+coding projects together: they edit the same files live, see the result in a
+preview, discuss in chat or a video meeting, and flag lines for review.
+It was built as a university Web Programming course project.
+
+**Live demo:** https://devcollab-yhx0.onrender.com
+(free hosting: the first visit after a quiet period can take up to a minute)
+
+## Contents
+
+- [Features](#features)
+- [Technology stack](#technology-stack)
+- [Run it locally](#run-it-locally)
+- [Configuration](#configuration)
+- [Testing](#testing)
+- [Deployment](#deployment)
+- [Project structure](#project-structure)
+- [Database](#database)
+- [REST API](#rest-api)
+- [Roles and access control](#roles-and-access-control)
+- [Security](#security)
+- [Known limitations](#known-limitations)
+- [Further documentation](#further-documentation)
 
 ## Features
 
-- User registration, login and session authentication
-- Project creation and management
-- Public and private projects
-- Project ownership and member permissions
-- Monaco Editor with syntax highlighting
-- HTML, CSS and React JSX preview
-- Developer Console with logs, warnings and runtime errors
-- PostgreSQL file persistence
-- File revision control and conflict resolution
-- Code line flags and comments
-- Developer task assignment
-- Personal task dashboard
-- User notifications
-- Real-time project chat using WebSocket
-- Active collaboration sessions
+**Accounts**
+- Registration, login and logout with server-side sessions
+- Optional two-factor authentication with a code sent by email
+- Guest mode: browse public projects read-only without an account
 
-## Technology Stack
+**Projects**
+- Create, rename, describe, delete projects; public or private
+- Members with roles: owner, admin, editor, viewer
+- Search and paginated project lists, shareable `#project=` links
 
-- Frontend: HTML, CSS, JavaScript
-- Code Editor: Monaco Editor
-- Preview: React and Babel
-- Backend: Node.js REST API
-- Database: PostgreSQL 16
-- Real-time communication: WebSocket (ws)
-- Testing: Node.js Test Runner
-- Infrastructure: Docker
-- Version control: Git and GitHub
+**Editing**
+- Monaco code editor (the editor of VS Code) for `App.js`, `styles.css`,
+  `index.html`
+- Live collaborative editing (Yjs) with colored cursors and names
+- Saving with revision control: conflicting saves are detected (409) and
+  resolved in a dialog
+- Full-screen editor with an option to hide side panels
+  (Ctrl/⌘ + Shift + Enter)
+- Live preview of HTML, CSS and React JSX, with a developer console showing
+  logs and runtime errors
 
-## Requirements
+**Collaboration**
+- Real-time project chat (WebSocket) with history
+- Video and audio meetings with screen sharing (WebRTC)
+- Line flags with comments, task assignment, personal task list,
+  notifications
+- Active sessions overview and project analytics (activity charts,
+  contributions)
+- AI coding assistant (OpenAI; needs an API key with credit)
 
-- Node.js 18 or newer
-- npm
-- Docker
-- Internet access for editor and preview CDN libraries
+**Responsive design:** works on desktop, tablet and phone. On narrow screens
+the navigation and editor stack vertically and the file list becomes tabs.
 
-## Installation
+## Technology stack
 
-Install dependencies:
+| Part | Technology |
+|---|---|
+| Frontend | HTML, CSS, JavaScript (no framework), Monaco Editor |
+| Preview | React and Babel (in a sandboxed iframe) |
+| Backend | Node.js `http` module: REST API and WebSocket (`ws`) |
+| Real-time | WebSocket chat, Yjs CRDT live editing, WebRTC meetings |
+| Database | PostgreSQL 16 (`pg`), with LISTEN/NOTIFY between server instances |
+| Email | Resend HTTP API (two-factor codes) |
+| Testing | Node.js test runner, Playwright (browser checks), custom load generator |
+| Deployment | Docker, Render (Blueprint in `render.yaml`) |
+| Version control | Git and GitHub, pull requests |
 
-    npm install
+## Run it locally
 
-Create a PostgreSQL container:
+Requirements: Node.js 18 or newer (22 recommended), npm, Docker (for
+PostgreSQL), and Internet access (the editor and preview load libraries from
+a CDN).
 
-    docker run --name devcollab-postgres \
-      -e POSTGRES_USER=postgres \
-      -e POSTGRES_PASSWORD=postgres \
-      -e POSTGRES_DB=devcollab \
-      -p 127.0.0.1:5432:5432 \
-      -v devcollab-pgdata:/var/lib/postgresql/data \
-      -d postgres:16-alpine
+1. Install dependencies:
 
-For an existing container:
+       npm install
 
-    docker start devcollab-postgres
+2. Start PostgreSQL in Docker:
 
-Configure the database:
+       docker run --name devcollab-postgres \
+         -e POSTGRES_USER=postgres \
+         -e POSTGRES_PASSWORD=postgres \
+         -e POSTGRES_DB=devcollab \
+         -p 127.0.0.1:5432:5432 \
+         -v devcollab-pgdata:/var/lib/postgresql/data \
+         -d postgres:16-alpine
 
-    export DATABASE_URL="postgres://postgres:postgres@127.0.0.1:5432/devcollab"
+   Later, start the existing container with `docker start devcollab-postgres`.
 
-Initialize (or migrate) the database. The command is idempotent and keeps
-existing data; `npm start` also runs it automatically:
+3. Point the app at the database:
 
-    npm run migrate
+       export DATABASE_URL="postgres://postgres:postgres@127.0.0.1:5432/devcollab"
 
-Start the application:
+4. Start the server. It creates or migrates the tables automatically; the
+   migration is idempotent and keeps existing data. It can also be run on
+   its own with `npm run migrate`.
 
-    npm start
+       npm start
 
-Open http://localhost:3000
+5. Open http://localhost:3000, register an account and create a project.
 
-## Two-factor authentication
+To try two-factor authentication locally without an email account, start
+with `MAIL_TRANSPORT=log npm start`. Emails, including the codes, are then
+printed to the terminal instead of sent.
 
-Users can protect their account with a code sent by email (sidebar →
-**Account security**). Emails are sent through Resend (`RESEND_API_KEY`);
-for local development, `MAIL_TRANSPORT=log npm start` prints the emails,
-including codes, to the console instead. See
-[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#email-two-factor-authentication).
+## Configuration
+
+All settings are environment variables; only `DATABASE_URL` is required.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | local PostgreSQL | Database connection |
+| `PORT` | 3000 | HTTP port |
+| `COOKIE_SECURE` | off | `1` = session cookie only over HTTPS (set in production) |
+| `RESEND_API_KEY` | unset | Sends two-factor codes by email |
+| `EMAIL_FROM` | `DevCollab <onboarding@resend.dev>` | Sender of code emails |
+| `OPENAI_API_KEY` | unset | Enables the AI assistant |
+| `OPENAI_MODEL` | `gpt-5.4-mini` | Model used by the AI assistant |
+| `TRUST_PROXY`, `CLIENT_IP_HEADER` | off | Client address behind a reverse proxy (rate limiting) |
+| `METRICS_TOKEN` | unset | Enables `/api/metrics` for requests with this token |
+
+The full list, including pool sizes, timeouts and rate limits, is in
+[docs/SCALABILITY_AND_SECURITY.md](docs/SCALABILITY_AND_SECURITY.md#5-configuration).
+
+## Testing
+
+The tests run against a separate database, `devcollab_test`, and refuse to
+run on any other.
+
+    docker exec devcollab-postgres psql -U postgres -c "CREATE DATABASE devcollab_test;"
+    DATABASE_URL="postgres://postgres:postgres@127.0.0.1:5432/devcollab_test" npm run migrate
+    TEST_DATABASE_URL="postgres://postgres:postgres@127.0.0.1:5432/devcollab_test" npm test
+
+`npm test` runs 60 integration tests that start real server processes:
+
+| File | Covers |
+|---|---|
+| `api.test.js` | Registration, login, project CRUD, members, files |
+| `file-conflicts.test.js` | Revisions, conflicting saves |
+| `flags.test.js` | Line flags, comments, tasks |
+| `chat.test.js` | Chat over WebSocket |
+| `security.test.js` | Roles on every endpoint and WebSocket, 401/403/404, immediate revocation |
+| `resilience.test.js` | Rate limits, login lockout, proxy headers, database outage, 50 concurrent saves, two server instances |
+| `twofactor.test.js` | Email verification, code login, expiry, attempt limits, single use |
+
+A load test with 1,000 simulated concurrent users is included; see
+[docs/SCALABILITY_AND_SECURITY.md](docs/SCALABILITY_AND_SECURITY.md) for how
+to run it and the measured results.
 
 ## Deployment
 
-A Dockerfile and a Render Blueprint (`render.yaml` in the repository root)
-are included. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+The app runs in Docker (`Dockerfile`) and deploys to Render from the
+Blueprint `render.yaml` in the repository root: one web service and one
+PostgreSQL database. Every merge to `main` redeploys automatically. Steps,
+costs and settings: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Project structure
+
+    devcollab-weeks9-10/
+    ├── server/            Node.js backend
+    │   ├── index.js         HTTP server, REST routes, static files
+    │   ├── auth.js          passwords, sessions, cookies
+    │   ├── twofactor.js     email two-factor authentication
+    │   ├── mailer.js        email sending (Resend)
+    │   ├── access.js        roles and permission checks
+    │   ├── rate-limit.js    rate limiting
+    │   ├── chat.js          chat WebSocket
+    │   ├── collab.js        live editing WebSocket (Yjs)
+    │   ├── meeting.js       meeting signaling WebSocket (WebRTC)
+    │   ├── realtime.js      events between server instances (LISTEN/NOTIFY)
+    │   ├── flags.js, analytics.js, ai.js, activity.js
+    │   ├── db.js            connection pool
+    │   ├── schema.sql       database schema (idempotent)
+    │   └── init-db.js       migration runner
+    ├── public/            frontend (index.html, app.js, styles.css, ...)
+    ├── client/            source of the bundled live-editing libraries
+    ├── tests/             automated tests
+    ├── loadtest/          load test generator and results
+    ├── docs/              deployment, security/scalability, weekly reports
+    └── Dockerfile
 
 ## Database
 
-The application uses eleven PostgreSQL tables (sessions and live_rooms
-were added for access control and horizontal scaling):
+PostgreSQL with twelve tables:
 
-- users
-- projects
-- project_members
-- project_files
-- code_flags
-- flag_comments
-- notifications
-- chat_messages
-- activity_events
-- sessions
-- live_rooms
+| Table | Holds |
+|---|---|
+| `users` | accounts, password hashes, email and two-factor settings |
+| `sessions` | login sessions (hashed tokens) |
+| `email_codes` | pending two-factor and email confirmation codes (hashed) |
+| `projects` | projects, owner, visibility, revision |
+| `project_members` | members and their roles |
+| `project_files` | file contents |
+| `code_flags`, `flag_comments` | line flags and their comments |
+| `notifications` | user notifications |
+| `chat_messages` | chat history |
+| `activity_events` | analytics events |
+| `live_rooms` | which server hosts a live-editing session |
+
+## REST API
+
+All endpoints use JSON. Write requests from other websites are refused.
+
+| Method and path | Purpose | Access |
+|---|---|---|
+| `POST /api/auth/register` | Create an account | anyone |
+| `POST /api/auth/login` | Log in (may ask for a two-factor code) | anyone |
+| `POST /api/auth/2fa/verify`, `/resend` | Finish a two-factor login | during login |
+| `POST /api/auth/logout`, `GET /api/me` | Log out, current user | logged in |
+| `GET /api/account`, `POST /api/account/email`, `/email/verify`, `/2fa` | Email and two-factor settings | logged in |
+| `GET /api/projects?scope=&q=&limit=&offset=` | List and search projects | public ones for anyone |
+| `POST /api/projects` | Create a project | logged in |
+| `GET` / `PATCH` / `DELETE /api/projects/:id` | Read, update, delete a project | by role |
+| `GET` / `PUT /api/projects/:id/files` | Read and save files | by role |
+| `GET` / `POST` / `PATCH` / `DELETE /api/projects/:id/members[/:userId]` | Manage members | by role |
+| `GET /api/projects/:id/messages` | Chat history | members |
+| `/api/projects/:id/flags`, `/api/flags/:id[/comments]`, `/api/me/tasks`, `/api/notifications` | Flags, comments, tasks, notifications | by role |
+| `GET /api/analytics/projects`, `GET /api/projects/:id/analytics` | Analytics overview and per project | logged in / members |
+| `GET /api/sessions/active` | Active collaboration sessions | logged in |
+| `POST /api/ai/assist` | AI assistant | members |
+| `GET /api/health`, `/api/ready` | Health checks | anyone |
+
+WebSockets: `/ws/chat`, `/ws/collab` (live editing) and `/ws/meeting`, all
+with the same login and role checks.
+
+Errors come back as `{ "error": "message" }` with a matching status: 400
+invalid input, 401 not logged in, 403 not allowed, 404 not found (also for
+private projects you cannot see), 409 conflict, 413 too large, 429 too many
+requests (with `Retry-After`), 503 temporarily unavailable.
 
 ## Roles and access control
-
-Every project has an owner and members with a role:
 
 | Action | Owner | Admin | Editor | Viewer | Non-member |
 |---|---|---|---|---|---|
@@ -118,120 +246,58 @@ Every project has an owner and members with a role:
 | Rename / change visibility, manage viewers and editors | ✔ | ✔ | ✘ | ✘ | ✘ |
 | Grant or remove admins, delete the project | ✔ | ✘ | ✘ | ✘ | ✘ |
 
-All rules are enforced on the server, for REST and WebSocket alike. Private
-projects answer 404 to non-members (their existence is not revealed).
-Members that existed before roles were introduced, and members added through
-the API without a role, are editors. See
-[docs/SCALABILITY_AND_SECURITY.md](docs/SCALABILITY_AND_SECURITY.md).
-
-## Collaboration
-
-Project owners and admins add members and choose their role.
-Editors can edit shared project files, create flags, assign tasks and
-exchange chat messages; viewers have read-only access.
-
-File saving uses PostgreSQL transactions and revision
-control. A stale revision returns HTTP 409 Conflict.
-
-Changes to different files can be combined automatically.
-Conflicting changes to the same file require manual
-resolution.
-
-## Testing
-
-Create a separate test database:
-
-    docker exec devcollab-postgres psql -U postgres -d devcollab -c "CREATE DATABASE devcollab_test;"
-
-Initialize test tables:
-
-    DATABASE_URL="postgres://postgres:postgres@127.0.0.1:5432/devcollab_test" node server/init-db.js
-
-Run automated integration tests (functional, security, resilience and
-two-instance tests):
-
-    npm test
-
-Run a load test (see docs/SCALABILITY_AND_SECURITY.md for details):
-
-    createdb devcollab_load
-    DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/devcollab_load npm run loadtest:seed
-    DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/devcollab_load \
-      TRUST_PROXY=1 METRICS_TOKEN=secret PORT=3999 npm start
-    BASE=http://127.0.0.1:3999 METRICS_TOKEN=secret USERS=1000 \
-      DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/devcollab_load npm run loadtest
-
-Tests must use the dedicated devcollab_test database.
+All rules are enforced on the server, for REST and WebSocket alike; the
+interface only mirrors them. Removing a member or lowering their role takes
+effect immediately, including on open connections.
 
 ## Security
 
-- Password hashing using scrypt (asynchronous, constant-time comparison)
-- HttpOnly session cookies backed by a PostgreSQL session table (token
-  hashes only); logout and expiry apply to every instance immediately
-- Role-based access control (owner, admin, editor, viewer) enforced on the
-  server for every REST endpoint and WebSocket
-- Permission changes close or downgrade live connections immediately;
-  WebSocket writes are re-authorized inside the SQL statement that saves them
-- 404 for private projects to non-members (no IDOR, no existence leaks)
-- Rate limiting for logins, failed logins per account, API requests and
-  WebSocket connections (HTTP 429 with Retry-After)
-- Origin checks for WebSockets and state-changing API requests
-- Parameterized PostgreSQL queries
-- Input validation and message length limits
-- Sandboxed code preview
+- Passwords hashed with scrypt; constant-time comparison
+- HttpOnly, SameSite session cookies (Secure in production); only token
+  hashes are stored
+- Optional email two-factor authentication: 6-digit single-use codes,
+  10-minute expiry, attempt and sending limits
+- Role-based access control on every endpoint and WebSocket; 404 instead of
+  403 for private projects, so their existence is not revealed
+- Rate limiting for logins, failed logins per account, code emails, API
+  requests and WebSocket connections (HTTP 429 with `Retry-After`)
+- Origin checks against cross-site requests and WebSocket hijacking
+- Parameterized SQL queries, input validation and size limits everywhere
+- Code preview runs in a sandboxed iframe
+- Security headers (`X-Frame-Options`, `X-Content-Type-Options`,
+  `Referrer-Policy`)
 
-## Current limitations
+Details: [docs/SCALABILITY_AND_SECURITY.md](docs/SCALABILITY_AND_SECURITY.md).
 
-- File collaboration uses revision-based saving rather
-  than character-by-character real-time editing.
-- Active Sessions shows chat users connected to the instance serving the
-  request.
-- Live editing and meetings require routing by projectId when several
-  instances run behind a load balancer.
-- Rate limits are counted per instance.
-- Notifications are refreshed manually.
-- Monaco, React and Babel use external CDN libraries.
-- Local database credentials are for development only.
-- Production deployment requires further hardening.
+## Known limitations
 
-## Academic Project
+- **Hosting:** the free Render plan sleeps when idle, and the free database
+  expires after 30 days.
+- **Email:** without your own domain in Resend, two-factor codes can only be
+  sent to the Resend account owner's address.
+- **AI assistant:** needs an OpenAI API key with paid credit.
+- **Meetings:** WebRTC across some networks needs a TURN server, which is
+  not configured.
+- **Reconnection:** chat reconnects automatically; live editing and
+  meetings must be restarted after a connection drop.
+- **Live editing:** one file per live session.
+- **Scaling:** several server instances need a load balancer that routes by
+  project for live editing and meetings. Rate limits are counted per
+  instance.
+- **Notifications:** refreshed manually, not pushed.
+- **CDN:** Monaco, React and Babel are loaded from external CDNs.
 
-Developed as a team university course project.
-AI-assisted development was used during implementation.
-Individual contributions are recorded in Git history.
+## Further documentation
 
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): deploying to Render, settings,
+  post-deploy checks
+- [docs/SCALABILITY_AND_SECURITY.md](docs/SCALABILITY_AND_SECURITY.md):
+  access control, performance work, load test results
+- [docs/WEEK_09_REPORT.md](docs/WEEK_09_REPORT.md),
+  [docs/WEEK_10_REPORT.md](docs/WEEK_10_REPORT.md): weekly progress reports
 
-## Extended Collaboration Features
+## Academic project
 
-- Developer Console with runtime errors and logs.
-- WebRTC video and audio conferences.
-- Screen sharing with expanded meeting layout.
-- Real-time collaborative editing using Yjs.
-- Colored remote cursors with developer names.
-- Automatic persistence of live edits in PostgreSQL.
-- Project Analytics dashboard.
-- Developer contribution tracking.
-- Daily activity charts and task completion statistics.
-- AI Coding Assistant interface and backend integration.
-
-## Additional Technologies
-
-- WebRTC
-- Yjs CRDT
-- esbuild
-- PostgreSQL activity event tracking
-
-## AI Assistant Status
-
-The AI interface and backend are implemented.
-OpenAI API usage requires available API credits.
-Local Ollama integration is planned as an alternative.
-Local model download and inference testing are pending.
-
-## Additional Limitations
-
-- WebRTC connectivity across different networks may require TURN.
-- Live editing currently supports one file per session.
-- Chat reconnects automatically; live editing and meetings do not.
-- Analytics records personal code activity from activation onward.
-- Dedicated automated tests for newer features are pending.
+Developed as a team university course project. AI-assisted development was
+used during implementation. Individual contributions are recorded in the Git
+history.
