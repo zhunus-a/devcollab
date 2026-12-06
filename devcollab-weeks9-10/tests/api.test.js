@@ -67,8 +67,8 @@ function call(method, url, body, cookie) {
 
 // Помощник: зарегистрировать пользователя, войти и вернуть cookie
 async function signIn(username) {
-  await call('POST', '/api/auth/register', { username, password: 'password123' });
-  const res = await call('POST', '/api/auth/login', { username, password: 'password123' });
+  await call('POST', '/api/auth/register', { username, password: 'Password123@' });
+  const res = await call('POST', '/api/auth/login', { username, password: 'Password123@' });
   assert.equal(res.status, 200);
   return res.headers.get('set-cookie').split(';')[0];
 }
@@ -187,4 +187,15 @@ test('members: owner adds and removes members, members can edit files', async ()
   const mikeId = list.members.find(m => m.username === 'mike').id;
   assert.equal((await call('DELETE', `/api/projects/${project.id}/members/${mikeId}`, null, owner)).status, 200);
   assert.equal((await call('GET', '/api/projects/' + project.id, null, mate)).status, 404);
+});
+
+test('registration rejects weak passwords', async () => {
+  await ready();
+  const weak = ['Ab1@', 'NoNumbers@abc', 'nouppercase1@', 'NOLOWERCASE1@', 'NoSpecial123', 'Bang123!abc'];
+  for (const [i, password] of weak.entries()) {
+    const res = await call('POST', '/api/auth/register', { username: `weakpw${i}`, password });
+    assert.equal(res.status, 400, `expected 400 for ${password}`);
+  }
+  const ok = await call('POST', '/api/auth/register', { username: 'strongpw', password: 'Strong#Pass1' });
+  assert.equal(ok.status, 201);
 });

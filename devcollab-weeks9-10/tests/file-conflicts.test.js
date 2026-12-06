@@ -43,7 +43,7 @@ const { server, db } = require('../server/index');
   }
 
   async function logIn(username) {
-    const credentials = { username, password: 'TestPassword123!' };
+    const credentials = { username, password: 'TestPassword123@' };
     assert.equal((await request('/api/auth/register', 'POST', credentials)).status, 201);
     const response = await request('/api/auth/login', 'POST', credentials);
     assert.equal(response.status, 200);

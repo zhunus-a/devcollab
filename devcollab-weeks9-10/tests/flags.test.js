@@ -58,7 +58,7 @@ async function req(method, path, { body, cookie } = {}) {
   return { status: res.status, data, cookie: sidCookie };
 }
 
-async function registerAndLogin(username, password = 'Password123!') {
+async function registerAndLogin(username, password = 'Password123@') {
   await req('POST', '/api/auth/register', { body: { username, password } });
   const loginRes = await req('POST', '/api/auth/login', { body: { username, password } });
   assert.equal(loginRes.status, 200);
