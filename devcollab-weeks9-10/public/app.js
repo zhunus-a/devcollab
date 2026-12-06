@@ -258,18 +258,184 @@ $('#authForm').addEventListener('submit', async event => {
         body: JSON.stringify({ username, password })
       });
     }
-    await api('/api/auth/login', {
+    const login = await api('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ username, password })
     });
-    const result = await api('/api/me');
-    sessionStorage.removeItem(GUEST_KEY);
     $('#authPassword').value = '';
-    showWorkspace(result.user);
+    if (login.twoFactorRequired) {
+      showCodeStep(login);
+      return;
+    }
+    await finishLogin();
   } catch (error) {
     $('#authError').textContent = error.message;
   } finally {
     button.disabled = false;
+  }
+});
+
+async function finishLogin() {
+  const result = await api('/api/me');
+  sessionStorage.removeItem(GUEST_KEY);
+  showWorkspace(result.user);
+}
+
+// ---------------------------------------------------- two-factor login step
+let loginChallenge = null;
+
+function showCodeStep(login) {
+  loginChallenge = login.challenge;
+  $('#codeHelp').textContent = `We emailed a 6-digit code to ${login.email}. Enter it to finish signing in.`;
+  $('#codeError').textContent = '';
+  $('#codeInput').value = '';
+  $('#authTitle').textContent = 'Verify it’s you';
+  $('#authForm').hidden = true;
+  $('#switchAuth').hidden = true;
+  $('#codeForm').hidden = false;
+  $('#codeInput').focus();
+}
+
+function hideCodeStep() {
+  loginChallenge = null;
+  $('#codeForm').hidden = true;
+  $('#authTitle').textContent = authMode === 'register' ? 'Register' : 'Login';
+  $('#authForm').hidden = false;
+  $('#switchAuth').hidden = false;
+}
+
+$('#codeForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $('#codeSubmit');
+  button.disabled = true;
+  $('#codeError').textContent = '';
+  try {
+    await api('/api/auth/2fa/verify', {
+      method: 'POST',
+      body: JSON.stringify({ challenge: loginChallenge, code: $('#codeInput').value })
+    });
+    hideCodeStep();
+    await finishLogin();
+  } catch (error) {
+    if (error.data?.attemptsLeft) {
+      $('#codeError').textContent = `Wrong code. ${error.data.attemptsLeft} attempt(s) left.`;
+    } else if (error.status === 401) {
+      hideCodeStep();
+      $('#authError').textContent = error.message;
+    } else {
+      $('#codeError').textContent = error.message;
+    }
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$('#codeResend').addEventListener('click', async () => {
+  $('#codeError').textContent = '';
+  try {
+    const result = await api('/api/auth/2fa/resend', {
+      method: 'POST',
+      body: JSON.stringify({ challenge: loginChallenge })
+    });
+    $('#codeError').textContent = `A new code was sent to ${result.email}.`;
+  } catch (error) {
+    if (error.status === 401) {
+      hideCodeStep();
+      $('#authError').textContent = error.message;
+    } else {
+      $('#codeError').textContent = error.message;
+    }
+  }
+});
+
+$('#codeCancel').addEventListener('click', hideCodeStep);
+
+// ------------------------------------------------- account security dialog
+let account = null;
+
+function renderAccount() {
+  if (!account) return;
+  $('#accountSummary').textContent = account.emailVerified
+    ? `Email: ${account.email}`
+    : 'No confirmed email address yet.';
+  const on = account.twoFactorEnabled;
+  $('#twoFactorHelp').textContent = on
+    ? 'On. Each login asks for a code sent to your email.'
+    : account.emailVerified
+      ? 'Off. Turn it on to require a code from your email at each login.'
+      : 'Confirm an email address first, then you can turn it on.';
+  $('#twoFactorToggle').textContent = on ? 'Turn off two-factor' : 'Turn on two-factor';
+  $('#twoFactorToggle').disabled = !on && !account.emailVerified;
+  $('#emailForm button').disabled = !account.emailAvailable;
+  if (!account.emailAvailable) accountMessage('Email sending is not configured on this server.', true);
+}
+
+function accountMessage(text, isError = false) {
+  $('#accountMessage').textContent = text;
+  $('#accountMessage').classList.toggle('error', isError);
+}
+
+$('#accountButton').addEventListener('click', async () => {
+  accountMessage('');
+  $('#emailCodeForm').hidden = true;
+  $('#accountDialog').showModal();
+  try {
+    account = (await api('/api/account')).account;
+    renderAccount();
+  } catch (error) {
+    accountMessage(error.message, true);
+  }
+});
+
+$('#closeAccount').addEventListener('click', () => $('#accountDialog').close());
+
+$('#emailForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  accountMessage('');
+  try {
+    const result = await api('/api/account/email', {
+      method: 'POST',
+      body: JSON.stringify({ email: $('#emailInput').value, password: $('#emailPassword').value })
+    });
+    $('#emailPassword').value = '';
+    $('#emailCodeTarget').textContent = result.email;
+    $('#emailCode').value = '';
+    $('#emailCodeForm').hidden = false;
+    $('#emailCode').focus();
+    accountMessage('Code sent. Check your inbox (and spam folder).');
+  } catch (error) {
+    accountMessage(error.message, true);
+  }
+});
+
+$('#emailCodeForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  try {
+    account = (await api('/api/account/email/verify', {
+      method: 'POST',
+      body: JSON.stringify({ code: $('#emailCode').value })
+    })).account;
+    $('#emailCodeForm').hidden = true;
+    $('#emailInput').value = '';
+    renderAccount();
+    accountMessage('Email confirmed.');
+  } catch (error) {
+    accountMessage(error.message, true);
+  }
+});
+
+$('#twoFactorForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  try {
+    account = (await api('/api/account/2fa', {
+      method: 'POST',
+      body: JSON.stringify({ enabled: !account.twoFactorEnabled, password: $('#twoFactorPassword').value })
+    })).account;
+    $('#twoFactorPassword').value = '';
+    renderAccount();
+    accountMessage(account.twoFactorEnabled ? 'Two-factor authentication is on.' : 'Two-factor authentication is off.');
+  } catch (error) {
+    accountMessage(error.message, true);
   }
 });
 

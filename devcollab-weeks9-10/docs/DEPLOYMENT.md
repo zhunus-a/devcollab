@@ -47,9 +47,45 @@ upgrade the database before the 30 days run out.
 | `PG_POOL_MAX` | `10` | the free database allows about 100 connections |
 | `METRICS_TOKEN` | generated | enables `/api/metrics` for whoever knows the token |
 | `OPENAI_API_KEY` | entered by you, optional | AI assistant |
+| `RESEND_API_KEY` | entered by you, optional | sends two-factor codes by email |
+| `EMAIL_FROM` | entered by you, optional | sender address, e.g. `DevCollab <login@your-domain.com>` |
 
 All other settings use their defaults, listed in
 [SCALABILITY_AND_SECURITY.md](SCALABILITY_AND_SECURITY.md#5-configuration).
+
+## Email two-factor authentication
+
+Users can turn on two-factor in **Account security** (sidebar). It needs an
+email sender; without one the option is unavailable, and accounts that
+already use two-factor cannot log in (it fails closed).
+
+1. Create an account at <https://resend.com> → **API Keys** → create a key
+   with "Sending access".
+2. On Render: **devcollab** service → **Environment** → set
+   `RESEND_API_KEY`. Save (this redeploys).
+3. Sender address (`EMAIL_FROM`):
+   - **Without a domain:** leave it empty. Resend's test sender
+     `onboarding@resend.dev` is used, which **only delivers to the email
+     address you signed up to Resend with**. Fine for trying it out.
+   - **For everyone:** in Resend, **Domains** → add a domain you own and
+     add the DNS records it shows. Then set `EMAIL_FROM` to e.g.
+     `DevCollab <login@your-domain.com>`.
+
+If a code does not arrive, the service log shows `Email provider status:`
+with Resend's reason (codes and recipients are never logged).
+
+Security details:
+
+- Codes are 6 digits and expire after 10 minutes. They are single use and
+  stored only as hashes.
+- Each code is bound to the sign-in attempt that asked for it. The browser
+  gets no session until the code is verified.
+- A sign-in attempt is void after 5 wrong codes, and 10 wrong codes per
+  account in 15 minutes lock code entry.
+- An account gets at most 5 code emails per 15 minutes, with 30 s between
+  resends.
+- Adding an email or turning two-factor on or off requires the current
+  password.
 
 ## Client addresses behind Render (rate limiting)
 

@@ -200,6 +200,11 @@ Things to expect after upgrading:
 | `WS_RECHECK_MS` | 15000 | Batched WebSocket re-validation interval |
 | `TRUST_PROXY` | off | Number of trusted proxies; the client address is that many entries from the right of `X-Forwarded-For` (forged entries on the left are ignored) |
 | `CLIENT_IP_HEADER` | unset | With `TRUST_PROXY`: header set by the edge proxy that holds the client address (e.g. `true-client-ip`) |
+| `RESEND_API_KEY` | unset | Enables email two-factor codes (Resend) |
+| `EMAIL_FROM` | `DevCollab <onboarding@resend.dev>` | Sender of code emails |
+| `MAIL_TRANSPORT` | unset | `log` = print emails to stdout instead of sending (development/tests only) |
+| `RATE_LIMIT_EMAIL_SEND` | 5 | Code emails per user per 15 min |
+| `RATE_LIMIT_CODE_FAILURES` | 10 | Wrong codes per user per 15 min |
 | `COOKIE_SECURE` | off | `1` = `Secure` cookies (HTTPS) |
 | `METRICS_TOKEN` | unset | Enables `/api/metrics` |
 | `ANALYTICS_CACHE_MS` | 15000 | Analytics cache TTL (0 disables) |

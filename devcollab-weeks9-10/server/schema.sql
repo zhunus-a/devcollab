@@ -180,3 +180,25 @@ CREATE INDEX IF NOT EXISTS idx_chat_project_user
   ON chat_messages(project_id, user_id);
 CREATE INDEX IF NOT EXISTS idx_activity_project_type
   ON activity_events(project_id, event_type, user_id);
+
+-- Email two-factor authentication (optional per user).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS two_factor_enabled BOOLEAN NOT NULL DEFAULT false;
+
+-- One-time email codes. Only hashes are stored. For a login, id is the hash
+-- of the challenge token given to the browser after the password check; for
+-- an email verification it is derived from the user id (one pending code).
+CREATE TABLE IF NOT EXISTS email_codes (
+  id         TEXT PRIMARY KEY,
+  user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  purpose    TEXT NOT NULL CHECK (purpose IN ('login', 'verify_email')),
+  email      TEXT NOT NULL,
+  code_hash  TEXT NOT NULL,
+  attempts   INTEGER NOT NULL DEFAULT 0,
+  sends      INTEGER NOT NULL DEFAULT 1,
+  sent_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expires_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS email_codes_user_idx ON email_codes (user_id);
+CREATE INDEX IF NOT EXISTS email_codes_expires_idx ON email_codes (expires_at);

@@ -26,6 +26,7 @@ const realtime = require('./realtime');
 const { limiters, clientIp } = require('./rate-limit');
 const wsCommon = require('./ws-common');
 const db = require('./db');
+const twoFactor = require('./twofactor');
 
 const { getAccess, describeAccess, publicPermissions, MEMBER_ROLES, rankOf } = access;
 const gzip = promisify(zlib.gzip);
@@ -244,6 +245,19 @@ async function handleAuth(req, res, url) {
       return send(res, 401, { error: 'Invalid username or password' });
     }
     limiters.loginFailures.reset(failureKey);
+
+    // Two-factor on: the password alone does not create a session.
+    const { rows: [factors] } = await db.query(
+      'SELECT email, email_verified, two_factor_enabled FROM users WHERE id = $1', [user.id]);
+    if (factors?.two_factor_enabled && factors.email_verified && factors.email) {
+      try {
+        return send(res, 200, await twoFactor.startLoginChallenge({ id: user.id, email: factors.email }));
+      } catch (error) {
+        if (error instanceof twoFactor.HttpError) return send(res, error.status, { error: error.message }, error.headers);
+        throw error;
+      }
+    }
+
     const token = await createSession(user.id);
     return send(res, 200, { user: { id: user.id, username: user.username } },
       { 'Set-Cookie': sessionCookie(token) });
@@ -763,6 +777,7 @@ async function handleAPI(req, res, url) {
   }
 
   if (await handleAuth(req, res, url) !== false) return;
+  if (await twoFactor.handleTwoFactor(req, res, url, send, bodyJSON) !== false) return;
 
   if (await require('./analytics').handleAnalytics(req, res, url, send)) return;
   if (await require('./ai').handleAI(req, res, url, send, bodyJSON)) return;
