@@ -148,6 +148,47 @@ test('permissions: login required, owner-only changes, private projects hidden',
   assert.equal((await call('PATCH', '/api/projects/sample-ecom', { name: 'Nope' }, alice)).status, 403);
 });
 
+test('guest mode: anonymous users see only public projects, read-only', async () => {
+  const owner = await signIn('gina');
+  const priv = (await (await call('POST', '/api/projects', { name: 'Gina private', visibility: 'private' }, owner)).json()).project;
+  const pub = (await (await call('POST', '/api/projects', { name: 'Gina public', visibility: 'public' }, owner)).json()).project;
+  await call('POST', `/api/projects/${pub.id}/members`, { username: 'tester' }, owner);
+  // An ownerless private project: visible to signed-in users, not to guests
+  await db.query(`INSERT INTO projects (id, name, is_public) VALUES ('legacy-private', 'Legacy', false)`);
+
+  // The guest list contains only public projects and no member ids
+  const guestList = (await (await call('GET', '/api/projects')).json()).projects;
+  assert(guestList.length > 0);
+  assert(guestList.every(p => p.visibility === 'public'));
+  assert(guestList.some(p => p.id === pub.id));
+  assert(!guestList.some(p => p.id === priv.id || p.id === 'legacy-private'));
+  assert(guestList.every(p => p.members.length === 0));
+  assert.equal((await call('GET', '/api/projects/legacy-private')).status, 404);
+  assert.equal((await call('GET', '/api/projects/legacy-private/files')).status, 404);
+  assert.equal((await call('GET', '/api/projects/legacy-private', null, owner)).status, 200);
+
+  // A guest can read a public project's files, but not a private one's
+  const files = await call('GET', `/api/projects/${pub.id}/files`);
+  assert.equal(files.status, 200);
+  assert.equal(typeof (await files.json()).revision, 'number');
+  assert.equal((await call('GET', `/api/projects/${priv.id}/files`)).status, 404);
+
+  // A guest cannot change code or take part in collaboration
+  const body = { revision: 0, files: { app: 'x', css: 'y', html: 'z' } };
+  assert.equal((await call('PUT', `/api/projects/${pub.id}/files`, body)).status, 401);
+  assert.equal((await call('POST', '/api/projects', { name: 'Guest project' })).status, 401);
+  assert.equal((await call('PATCH', '/api/projects/' + pub.id, { name: 'Guest edit' })).status, 401);
+  assert.equal((await call('DELETE', '/api/projects/' + pub.id)).status, 401);
+  assert.equal((await call('GET', `/api/projects/${pub.id}/members`)).status, 401);
+  assert.equal((await call('POST', `/api/projects/${pub.id}/members`, { username: 'gina' })).status, 401);
+  assert.equal((await call('GET', `/api/projects/${pub.id}/flags`)).status, 401);
+  assert.equal((await call('POST', `/api/projects/${pub.id}/flags`, { filename: 'App.js', line: 1, text: 'hi' })).status, 401);
+  assert.equal((await call('GET', '/api/sessions/active')).status, 401);
+  assert.equal((await call('GET', '/api/me')).status, 401);
+
+  await db.query(`DELETE FROM projects WHERE id = 'legacy-private'`);
+});
+
 test('members: owner adds and removes members, members can edit files', async () => {
   const owner = await signIn('olivia');
   const mate = await signIn('mike');

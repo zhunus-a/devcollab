@@ -84,7 +84,7 @@ function syncMonaco() {
   if (!monacoEditor) return;
 
   const disabled =
-    !editorSession?.draft || editorSession.saving;
+    !editorSession?.draft || editorSession.saving || Boolean(editorSession.readOnly);
 
   const languages = {
     app: 'javascript',
@@ -177,17 +177,54 @@ async function api(url, options = {}) {
 let currentUser = null;
 let authMode = 'login';
 
+// Guest mode: browse public projects read-only, without an account.
+// The guest is represented by a user object with id null.
+const GUEST_KEY = 'devcollabGuest';
+const GUEST_ONLY_TABS = ['preview', 'console'];
+
+function isGuest() {
+  return Boolean(currentUser?.guest);
+}
+
+function defaultPageDescription() {
+  return isGuest()
+    ? 'Browsing public projects as a guest. Sign in to edit code and collaborate.'
+    : 'Manage your code projects and collaborate with classmates.';
+}
+
+function applyRoleUI() {
+  const guest = isGuest();
+  document.body.classList.toggle('guest-mode', guest);
+  $('#currentUsername').textContent = currentUser?.username || '';
+  $('#logoutButton').textContent = guest ? 'Sign in / Register' : 'Logout';
+  $('#pageEyebrow').textContent = guest ? 'GUEST MODE · READ-ONLY' : 'YOUR WORKSPACE';
+  $('#pageTitle').textContent = guest ? 'Public projects' : 'My Projects';
+  $('#pageDescription').textContent = defaultPageDescription();
+}
+
+function enterGuestMode() {
+  sessionStorage.setItem(GUEST_KEY, '1');
+  showWorkspace({ id: null, username: 'Guest', guest: true });
+}
+
 function showAuth() {
   stopMeeting();
   stopChat();
+  sessionStorage.removeItem(GUEST_KEY);
   currentUser = null;
+  document.body.classList.remove('guest-mode');
   $('#appShell').classList.add('hidden');
   $('#authScreen').classList.remove('hidden');
 }
 
 function showWorkspace(user) {
   currentUser = user;
-  $('#currentUsername').textContent = user.username;
+  projectView = 'mine';
+  hideActivity();
+  $('#navProjects').classList.add('active');
+  $('#navShared').classList.remove('active');
+  applyRoleUI();
+  $('#dashboard').classList.remove('hidden');
   $('#authScreen').classList.add('hidden');
   $('#appShell').classList.remove('hidden');
   refresh();
@@ -223,6 +260,7 @@ $('#authForm').addEventListener('submit', async event => {
       body: JSON.stringify({ username, password })
     });
     const result = await api('/api/me');
+    sessionStorage.removeItem(GUEST_KEY);
     $('#authPassword').value = '';
     showWorkspace(result.user);
   } catch (error) {
@@ -232,8 +270,20 @@ $('#authForm').addEventListener('submit', async event => {
   }
 });
 
+$('#guestButton').addEventListener('click', () => {
+  $('#authError').textContent = '';
+  enterGuestMode();
+});
+
 $('#logoutButton').addEventListener('click', async () => {
   if (!canLeaveEditor()) return;
+
+  if (isGuest()) {
+    editorSession = null;
+    closeProject();
+    showAuth();
+    return;
+  }
 
   try {
     await api('/api/auth/logout', { method: 'POST' });
@@ -250,9 +300,11 @@ async function initializeAuth() {
     const response = await fetch('/api/me');
     if (!response.ok) throw Error('Not logged in');
     const result = await response.json();
+    sessionStorage.removeItem(GUEST_KEY);
     showWorkspace(result.user);
   } catch {
-    showAuth();
+    if (sessionStorage.getItem(GUEST_KEY)) enterGuestMode();
+    else showAuth();
   }
 }
 function el(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; }
@@ -287,9 +339,11 @@ function renderProjects() {
   const ownProjects = projectView === 'mine';
   const term = $('#search').value.trim().toLowerCase();
   const visibility = $('#visibilityFilter').value;
-  const available = projects.filter(project =>
-    ownProjects ? project.ownerId === userId : isSharedProject(project, userId)
-  );
+  const available = isGuest()
+    ? projects.filter(project => project.visibility === 'public')
+    : projects.filter(project =>
+      ownProjects ? project.ownerId === userId : isSharedProject(project, userId)
+    );
   const visible = available.filter(project =>
     (visibility === 'all' || project.visibility === visibility) &&
     `${project.name} ${project.description || ''}`.toLowerCase().includes(term)
@@ -301,6 +355,9 @@ function renderProjects() {
     const empty = el('div', 'empty');
     if (available.length) {
       empty.append(el('strong', '', 'No matching projects'), el('p', '', 'Change the search or visibility filter.'));
+    } else if (isGuest()) {
+      empty.append(el('strong', '', 'No public projects yet'),
+        el('p', '', 'Sign in to create your own project.'));
     } else if (ownProjects) {
       empty.append(el('strong', '', 'No projects of your own'));
       if (projects.some(project => isSharedProject(project, userId))) {
@@ -319,7 +376,7 @@ function renderProjects() {
     return;
   }
 
-    for (const p of visible) { const card = el('article', 'card'); card.append(el('span', 'folder-icon', '▣'), el('h2', '', p.name), el('p', '', p.description || 'No description yet')); const foot = el('div', 'card-foot'), actions = el('div', 'card-actions'); const open = el('button', 'ghost', 'Open'), del = el('button', 'ghost danger', 'Delete'); open.type = 'button'; del.type = 'button'; open.addEventListener('click', () => openProject(p)); del.addEventListener('click', async () => { if (!confirm(`Delete "${p.name}"?`)) return; try { await api(`/api/projects/${encodeURIComponent(p.id)}`, { method: 'DELETE' }); await refresh(); } catch (e) { setStatus(e.message); } }); actions.append(open, del); foot.append(el('span', 'card-meta', `${p.visibility} · ${p.language || 'JavaScript'}`), actions); card.append(foot); grid.append(card); }
+    for (const p of visible) { const card = el('article', 'card'); card.append(el('span', 'folder-icon', '▣'), el('h2', '', p.name), el('p', '', p.description || 'No description yet')); const foot = el('div', 'card-foot'), actions = el('div', 'card-actions'); const open = el('button', 'ghost', 'Open'), del = el('button', 'ghost danger', 'Delete'); open.type = 'button'; del.type = 'button'; open.addEventListener('click', () => openProject(p)); del.addEventListener('click', async () => { if (!confirm(`Delete "${p.name}"?`)) return; try { await api(`/api/projects/${encodeURIComponent(p.id)}`, { method: 'DELETE' }); await refresh(); } catch (e) { setStatus(e.message); } }); if (isGuest()) open.textContent = 'View'; actions.append(open); if (!isGuest()) actions.append(del); foot.append(el('span', 'card-meta', `${p.visibility} · ${p.language || 'JavaScript'}`), actions); card.append(foot); grid.append(card); }
 }
 function fileSnapshot(files) {
   return Object.fromEntries(fileKeys.map(key => [key, files[key] ?? defaultFiles[key]]));
@@ -327,8 +384,10 @@ function fileSnapshot(files) {
 
 function updateEditorControls() {
   const disabled = !editorSession?.draft || editorSession.saving;
-  $('#saveCode').disabled = disabled;
+  const readOnly = Boolean(editorSession?.readOnly);
+  $('#saveCode').disabled = disabled || readOnly;
   $('#codeContent').disabled = disabled;
+  $('#codeContent').readOnly = readOnly;
   syncMonaco();
   document.querySelectorAll('[data-file]').forEach(button => {
     button.disabled = disabled;
@@ -343,7 +402,11 @@ async function openProject(project) {
   stopChat();
   currentProject = project;
   currentFile = null;
-  const session = { url: `/api/projects/${encodeURIComponent(project.id)}/files`, saving: false };
+  const session = {
+    url: `/api/projects/${encodeURIComponent(project.id)}/files`,
+    saving: false,
+    readOnly: isGuest()
+  };
   editorSession = session;
 
   $('#dashboard').classList.add('hidden');
@@ -351,11 +414,14 @@ async function openProject(project) {
   $('#newProject').classList.add('hidden');
 
   $('#pageTitle').textContent = 'Project room';
-  $('#pageDescription').textContent = 'Edit and save your project files';
+  $('#pageDescription').textContent = isGuest()
+    ? 'Read-only view. Sign in to edit code, chat and collaborate.'
+    : 'Edit and save your project files';
   $('#editorProjectName').textContent = project.name;
+  if (isGuest()) $('#editorProjectName').append(el('span', 'guest-badge', 'Read-only'));
   $('#codeContent').value = '';
   updateEditorControls();
-  chooseTab('chat');
+  chooseTab(isGuest() ? 'preview' : 'chat');
   setEditorStatus('Loading files…');
 
   try {
@@ -368,6 +434,7 @@ async function openProject(project) {
     chooseFile('app');
     updateEditorControls();
     setEditorStatus('');
+    if (session.readOnly) chooseTab('preview'); // render the preview now that files are loaded
   } catch (error) {
     if (editorSession === session) setEditorStatus('Failed to load files: ' + error.message);
   }
@@ -396,8 +463,8 @@ function closeProject() {
   $('#dashboard').classList.remove('hidden');
   $('#editorView').classList.add('hidden');
   $('#newProject').classList.remove('hidden');
-  $('#pageTitle').textContent = 'Projects';
-  $('#pageDescription').textContent = 'Manage your code projects and collaborate with classmates.';
+  $('#pageTitle').textContent = isGuest() ? 'Public projects' : 'Projects';
+  $('#pageDescription').textContent = defaultPageDescription();
   return true;
 }
 
@@ -509,7 +576,7 @@ async function saveFiles() {
   }
 
   const session = editorSession;
-  if (!session?.draft || session.saving) return;
+  if (!session?.draft || session.saving || session.readOnly) return;
 
   session.saving = true;
   updateEditorControls();
@@ -586,6 +653,7 @@ function flagButton(label, action) {
 }
 
 async function createCodeFlag() {
+  if (isGuest()) return;
   if (!currentProject || !editorSession?.draft || !currentFile) {
     return;
   }
@@ -1205,6 +1273,7 @@ function setEditorLayoutMode(tab) {
 }
 
 function chooseTab(tab) {
+  if (isGuest() && !GUEST_ONLY_TABS.includes(tab)) tab = 'preview';
   setEditorLayoutMode(tab);
   if (consoleProject !== editorSession) {
     consoleEntries = [];
@@ -1383,8 +1452,7 @@ function hideActivity() {
   $('#navTasks').classList.remove('active');
   $('#navNotifications').classList.remove('active');
 
-  $('#pageDescription').textContent =
-    'Manage your code projects and collaborate with classmates.';
+  $('#pageDescription').textContent = defaultPageDescription();
 }
 
 async function showActivity(view) {
@@ -1573,8 +1641,9 @@ function selectProjectView(view) {
   }
   projectView = view;
 
-  $('#pageTitle').textContent =
-    view === 'mine' ? 'My Projects' : 'Shared with me';
+  $('#pageTitle').textContent = isGuest()
+    ? 'Public projects'
+    : view === 'mine' ? 'My Projects' : 'Shared with me';
 
   $('#newProject').classList.toggle('hidden', view !== 'mine');
 

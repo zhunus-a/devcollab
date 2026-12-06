@@ -120,12 +120,13 @@ async function getProjectWithAccess(projectId, user) {
   const userId = user ? user.id : null;
   const isOwner = Boolean(userId && row.owner_id && row.owner_id === userId);
   const isMember = Boolean(userId && memberIds.includes(userId));
-  const canView = Boolean(row.is_public) || !row.owner_id || isOwner || isMember;
+  // Guests (not logged in) may only view public projects, read-only
+  const canView = Boolean(row.is_public) || Boolean(userId && (!row.owner_id || isOwner || isMember));
   const canEdit = isOwner || isMember;
 
   return {
     row,
-    project: formatProject(row, memberIds),
+    project: formatProject(row, userId ? memberIds : []),
     memberIds,
     isOwner,
     isMember,
@@ -375,7 +376,7 @@ async function handleAPI(req, res, url) {
 
       const isOwner = !!user && project.owner_id === user.id;
       const canEdit = isOwner || members.length > 0;
-      const canView = canEdit || project.is_public || !project.owner_id;
+      const canView = canEdit || project.is_public || (!!user && !project.owner_id);
 
       if (!canView || (req.method === 'PUT' && !canEdit)) {
         await client.query('ROLLBACK');
@@ -565,9 +566,10 @@ if (collabServer.hasActiveProject(id)) {
         const memberIds = membersByProject.get(r.id) || [];
         const isOwner = Boolean(userId && r.owner_id && r.owner_id === userId);
         const isMember = Boolean(userId && memberIds.includes(userId));
+        if (!userId) return Boolean(r.is_public); // guests: public projects only
         return Boolean(r.is_public) || !r.owner_id || isOwner || isMember;
       })
-      .map((r) => formatProject(r, membersByProject.get(r.id) || []));
+      .map((r) => formatProject(r, userId ? membersByProject.get(r.id) || [] : []));
 
     return send(res, 200, { projects });
   }

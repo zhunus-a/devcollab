@@ -636,6 +636,13 @@ legend {
 #logoutButton { cursor: pointer; padding: 8px; }
 #appShell.hidden, #authScreen.hidden { display: none !important; }
 
+/* Guest mode: hide everything that needs an account */
+body.guest-mode .member-only { display: none !important; }
+.guest-entry { display: grid; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #e5e7eb; text-align: center; }
+.guest-entry > span { color: #6b7280; font-size: 13px; }
+.guest-entry small { color: #6b7280; }
+.guest-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 12px; font-weight: 600; vertical-align: middle; }
+
 #fileConflictDialog {
     width: min(calc(100% - 24px), 880px);
     max-height: calc(100% - 24px);

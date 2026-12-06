@@ -31,6 +31,11 @@
     <button id="switchAuth" type="button">
       Don't have an account? Register
     </button>
+    <div class="guest-entry">
+      <span>or</span>
+      <button id="guestButton" class="outline" type="button">Continue as guest</button>
+      <small>Browse public projects read-only. No account needed.</small>
+    </div>
   </div>
 </section>
 
@@ -38,16 +43,16 @@
         <aside class="sidebar" aria-label="Main navigation"><a class="brand" href="/">&lt;/&gt;
                 <span>DevCollab</span></a>
             <nav><button class="nav-item active" id="navProjects" type="button">▦ &nbsp; Projects</button><button
-                    class="nav-item" id="navShared" type="button">♧ &nbsp; Shared with me</button><button
-                    class="nav-item" id="navSessions" type="button">◷ &nbsp; Active sessions</button>
-    <button class="nav-item" id="navTasks" type="button">
+                    class="nav-item member-only" id="navShared" type="button">♧ &nbsp; Shared with me</button><button
+                    class="nav-item member-only" id="navSessions" type="button">◷ &nbsp; Active sessions</button>
+    <button class="nav-item member-only" id="navTasks" type="button">
         ☑ &nbsp; My Tasks
     </button>
-    <button class="nav-item" id="navNotifications" type="button">
+    <button class="nav-item member-only" id="navNotifications" type="button">
         ♢ &nbsp; Notifications
     </button>
     
-    <button class="nav-item" id="navAnalytics" type="button">
+    <button class="nav-item member-only" id="navAnalytics" type="button">
       ▥ &nbsp; Analytics
     </button>
     </nav>
@@ -58,16 +63,16 @@
         <main class="main">
             <header class="topbar">
                 <div>
-                    <p class="eyebrow">YOUR WORKSPACE</p>
+                    <p class="eyebrow" id="pageEyebrow">YOUR WORKSPACE</p>
                     <h1 id="pageTitle">Projects</h1>
                     <p class="muted" id="pageDescription">Manage your code projects and collaborate with classmates.</p>
-                </div><button id="newProject" class="primary">＋ New Project</button>
+                </div><button id="newProject" class="primary member-only">＋ New Project</button>
             </header>
             <section id="dashboard" aria-label="Project list">
                 <div class="toolbar"><label class="search-wrap"><span>⌕</span><input id="search" type="search"
                             placeholder="Search projects..." aria-label="Search projects"></label><label
-                        class="visually-hidden" for="visibilityFilter">Filter projects</label><select
-                        id="visibilityFilter">
+                        class="visually-hidden member-only" for="visibilityFilter">Filter projects</label><select
+                        id="visibilityFilter" class="member-only">
                         <option value="all">All projects</option>
                         <option value="private">Private</option>
                         <option value="public">Public</option>
@@ -92,11 +97,11 @@
                         <div class="code-top">
                             <span id="fileLabel">App.js</span>
                             <div class="editor-actions">
-                                <button id="flagLine" class="primary small" type="button">Flag Line</button>
-<button id="saveCode" class="primary small" type="button" disabled>Save</button>
+                                <button id="flagLine" class="primary small member-only" type="button">Flag Line</button>
+<button id="saveCode" class="primary small member-only" type="button" disabled>Save</button>
                                 <button id="runPreview" class="primary small" type="button">▶ Preview</button>
-<button id="liveEditingButton" class="outline small" type="button">Live Editing</button>
-<span id="liveEditingStatus"></span>
+<button id="liveEditingButton" class="outline small member-only" type="button">Live Editing</button>
+<span id="liveEditingStatus" class="member-only"></span>
                             </div>
                         </div>
                         <textarea id="codeContent" class="code-editor" spellcheck="false"
@@ -105,10 +110,10 @@
                         <p id="editorStatus" class="editor-note" role="status"></p>
                     </div>
                     <aside class="right-panel">
-                        <div class="tabs" role="tablist"><button class="tab active" data-tab="chat" role="tab"
-                                aria-selected="true">Chat</button><button class="tab" data-tab="members" role="tab"
-                                aria-selected="false">Members</button><button class="tab" data-tab="flags" role="tab" aria-selected="false">Flags</button><button class="tab" data-tab="preview" role="tab"
-                                aria-selected="false">Preview</button><button class="tab" data-tab="console" role="tab" aria-selected="false">Console</button><button class="tab" data-tab="meeting" role="tab" aria-selected="false">Meeting</button><button class="tab" data-tab="ai" role="tab" aria-selected="false">AI</button></div>
+                        <div class="tabs" role="tablist"><button class="tab active member-only" data-tab="chat" role="tab"
+                                aria-selected="true">Chat</button><button class="tab member-only" data-tab="members" role="tab"
+                                aria-selected="false">Members</button><button class="tab member-only" data-tab="flags" role="tab" aria-selected="false">Flags</button><button class="tab" data-tab="preview" role="tab"
+                                aria-selected="false">Preview</button><button class="tab" data-tab="console" role="tab" aria-selected="false">Console</button><button class="tab member-only" data-tab="meeting" role="tab" aria-selected="false">Meeting</button><button class="tab member-only" data-tab="ai" role="tab" aria-selected="false">AI</button></div>
                         <div id="panelContent" class="panel-content"></div>
 <div id="meetingHost" hidden></div>
                     </aside>
