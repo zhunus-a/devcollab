@@ -17,6 +17,23 @@ function verifyPassword(password, stored) {
   return timingSafeEqual(hash, Buffer.from(hashHex, 'hex'));
 }
 
+// Проверяет сложность пароля. Возвращает текст ошибки или null, если пароль подходит.
+// Требования: 8–100 символов, хотя бы одна цифра, одна заглавная и одна строчная
+// латинская буква (A-Z, a-z) и один спецсимвол из набора @#$%^&*()_+
+const PASSWORD_SPECIALS = '@#$%^&*()_+';
+function validatePassword(password) {
+  if (typeof password !== 'string' || password.length < 8 || password.length > 100) {
+    return 'Password must be 8–100 characters';
+  }
+  if (!/[0-9]/.test(password)) return 'Password must contain at least one number';
+  if (!/[A-Z]/.test(password)) return 'Password must contain at least one uppercase letter (A-Z)';
+  if (!/[a-z]/.test(password)) return 'Password must contain at least one lowercase letter (a-z)';
+  if (!/[@#$%^&*()_+]/.test(password)) {
+    return `Password must contain at least one special symbol: ${PASSWORD_SPECIALS}`;
+  }
+  return null;
+}
+
 // ---------- Сессии (Шаг 4) ----------
 
 // "Список пропусков": код сессии -> чей это пропуск и когда он истекает.
@@ -68,7 +85,7 @@ function clearCookie() {
 }
 
 module.exports = {
-  hashPassword, verifyPassword,
+  hashPassword, verifyPassword, validatePassword,
   createSession, destroySession, getCookie, getUser,
   sessionCookie, clearCookie
 };

@@ -56,7 +56,7 @@ test('WebSocket chat, permissions, persistence and active sessions', {
   async function login(username) {
     const credentials = {
       username,
-      password: 'Password123!'
+      password: 'Password123@'
     };
 
     assert.equal(

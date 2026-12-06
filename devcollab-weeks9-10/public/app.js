@@ -177,6 +177,16 @@ async function api(url, options = {}) {
 let currentUser = null;
 let authMode = 'login';
 
+// Same rules as the server: 8–100 chars, a number, A-Z, a-z and one of @#$%^&*()_+
+function validatePassword(password) {
+  if (password.length < 8 || password.length > 100) return 'Password must be 8–100 characters';
+  if (!/[0-9]/.test(password)) return 'Password must contain at least one number';
+  if (!/[A-Z]/.test(password)) return 'Password must contain at least one uppercase letter (A-Z)';
+  if (!/[a-z]/.test(password)) return 'Password must contain at least one lowercase letter (a-z)';
+  if (!/[@#$%^&*()_+]/.test(password)) return 'Password must contain at least one special symbol: @#$%^&*()_+';
+  return null;
+}
+
 function showAuth() {
   stopMeeting();
   stopChat();
@@ -213,6 +223,8 @@ $('#authForm').addEventListener('submit', async event => {
   $('#authError').textContent = '';
   try {
     if (authMode === 'register') {
+      const passwordError = validatePassword(password);
+      if (passwordError) throw new Error(passwordError);
       await api('/api/auth/register', {
         method: 'POST',
         body: JSON.stringify({ username, password })

@@ -6,6 +6,7 @@ const { randomUUID } = require('node:crypto');
 const {
   hashPassword,
   verifyPassword,
+  validatePassword,
   createSession,
   destroySession,
   getCookie,
@@ -242,7 +243,8 @@ async function handleAPI(req, res, url) {
     const username = typeof input.username === 'string' ? input.username.trim() : '';
     const password = typeof input.password === 'string' ? input.password : '';
     if (username.length < 3 || username.length > 30) return send(res, 400, { error: 'Username must be 3–30 characters' });
-    if (password.length < 8 || password.length > 100) return send(res, 400, { error: 'Password must be 8–100 characters' });
+    const passwordError = validatePassword(password);
+    if (passwordError) return send(res, 400, { error: passwordError });
 
     const existing = await findByUsername(username);
     if (existing) return send(res, 409, { error: 'Username already taken' });
