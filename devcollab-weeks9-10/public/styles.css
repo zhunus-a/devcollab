@@ -648,6 +648,8 @@ body.project-nonmember .project-member-only { display: none !important; }
 .member-add { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .load-more { grid-column: 1 / -1; justify-self: center; }
 .chat-readonly { color: #6b7280; font-size: 13px; }
+/* .chat-form sets display:flex, which would override the hidden attribute. */
+.chat-form[hidden], .chat-readonly[hidden] { display: none !important; }
 .guest-entry { display: grid; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #e5e7eb; text-align: center; }
 .guest-entry > span { color: #6b7280; font-size: 13px; }
 .guest-entry small { color: #6b7280; }

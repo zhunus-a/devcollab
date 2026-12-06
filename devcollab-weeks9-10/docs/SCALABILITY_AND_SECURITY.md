@@ -424,9 +424,18 @@ The causes match the bottlenecks in section 3:
   - Analytics were not exercised under load.
 - **Not tested here:** browser-side performance (Monaco, preview iframe), and
   sustained runs longer than ~4 minutes (soak testing).
-- **Not verified by hand:** the browser UI after these changes (read-only
-  view, members panel roles, shareable links, chat reconnect). The server
-  rules behind them are covered by automated tests.
+- **Browser UI** was checked in Chrome with an owner, an editor, a viewer and
+  a stranger (scripted with Playwright; 26 checks plus a reconnect check, all
+  passing):
+  - viewer read-only view and chat
+  - live demotion and removal
+  - stranger blocked on a direct link
+  - member role controls
+  - pagination and search
+  - chat reconnect after a server restart
+  - no JavaScript errors
+
+  Live editing and meetings were not exercised in the browser.
 - **Per-instance limits.** Rate limits are kept in memory per instance. With N
   instances the cluster-wide limit is up to N times the configured value.
 - **Active Sessions** lists chat users connected to the instance that
