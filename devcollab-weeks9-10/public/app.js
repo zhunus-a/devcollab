@@ -524,7 +524,9 @@ async function openProject(project) {
   $('#pageTitle').textContent = 'Project room';
   $('#pageDescription').textContent = isGuest()
     ? 'Read-only view. Sign in to edit code, chat and collaborate.'
-    : 'Edit and save your project files';
+    : session.readOnly
+      ? 'Read-only view. Ask the project owner for editor access to make changes.'
+      : 'Edit and save your project files';
   $('#editorProjectName').textContent = project.name;
   if (session.readOnly) $('#editorProjectName').append(el('span', 'guest-badge', 'Read-only'));
   if (!isGuest() && project.role) $('#editorProjectName').append(el('span', 'role-badge', project.role));
@@ -551,7 +553,9 @@ async function openProject(project) {
     chooseFile('app');
     updateEditorControls();
     setEditorStatus('');
-    if (session.readOnly) chooseTab('preview'); // render the preview now that files are loaded
+    // Guests and other non-members land on the preview; render it now that
+    // the files are loaded. Members (including viewers) stay on chat.
+    if (!isProjectMember()) chooseTab('preview');
   } catch (error) {
     if (editorSession !== session) return;
     if (error.status === 404) {
