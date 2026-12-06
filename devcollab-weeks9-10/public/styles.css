@@ -1822,3 +1822,32 @@ body.editor-fullscreen .monaco-container { flex: 1 1 auto; height: auto; min-hei
 body.editor-fullscreen .editor-layout.panels-hidden { grid-template-columns: minmax(0, 1fr); }
 body.editor-fullscreen .editor-layout.panels-hidden .files-panel,
 body.editor-fullscreen .editor-layout.panels-hidden .right-panel { display: none; }
+
+/* Phones and small tablets: stack the editor. File list becomes a row of
+   tabs above the code, toolbar buttons wrap under the file name, and the
+   code gets the full width. */
+@media (max-width: 900px) {
+  .editor-layout { grid-template-columns: minmax(0, 1fr); }
+  .files-panel {
+    display: flex;
+    gap: 6px;
+    padding: 10px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .files-panel strong { display: none; }
+  .files-panel .file-row { flex: 0 0 auto; width: auto; margin: 0; white-space: nowrap; }
+  .code-pane { border-left: 0; border-right: 0; }
+  .code-top { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
+  .editor-actions { flex-wrap: wrap; gap: 8px; }
+  .editor-actions .small { padding: 8px 12px; }
+  .monaco-container { height: 60vh; min-height: 300px; }
+  .code-editor { min-height: 60vh; }
+  .editor-toolbar { flex-wrap: wrap; gap: 8px; }
+  /* In full screen, panels stack the same way; the code takes most of it. */
+  body.editor-fullscreen .editor-layout { grid-template-rows: auto minmax(0, 1fr) auto; }
+  body.editor-fullscreen .right-panel { max-height: 35vh; }
+  /* "Hide panels" hides only the side panel here: the file tabs are small
+     and needed to switch files. */
+  body.editor-fullscreen .editor-layout.panels-hidden .files-panel { display: flex; }
+}
