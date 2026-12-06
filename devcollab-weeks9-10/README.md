@@ -76,6 +76,11 @@ Start the application:
 
 Open http://localhost:3000
 
+## Deployment
+
+A Dockerfile and a Render Blueprint (`render.yaml` in the repository root)
+are included. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ## Database
 
 The application uses eleven PostgreSQL tables (sessions and live_rooms

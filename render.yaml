@@ -1,0 +1,46 @@
+# Render Blueprint for DevCollab: one web service (Docker) and PostgreSQL.
+# Deploy: Render dashboard -> New -> Blueprint -> select this repository.
+# See devcollab-weeks9-10/docs/DEPLOYMENT.md.
+
+databases:
+  - name: devcollab-db
+    databaseName: devcollab
+    user: devcollab
+    plan: free            # free databases expire after 30 days; use basic-256mb or higher to keep data
+    postgresMajorVersion: "16"
+    ipAllowList: []       # no access from outside Render; the app uses the internal URL
+
+services:
+  - type: web
+    name: devcollab
+    runtime: docker
+    plan: free            # free instances sleep when idle; use starter or higher for always-on
+    rootDir: devcollab-weeks9-10
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/ready
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: devcollab-db
+          property: connectionString
+      - key: NODE_ENV
+        value: production
+      # HTTPS is terminated by Render: mark session cookies Secure.
+      - key: COOKIE_SECURE
+        value: "1"
+      # Rate limits use the client address from the edge proxy, not the
+      # forgeable left end of X-Forwarded-For (see docs/DEPLOYMENT.md).
+      - key: TRUST_PROXY
+        value: "1"
+      - key: CLIENT_IP_HEADER
+        value: true-client-ip
+      # Free Postgres allows ~100 connections; one instance needs few.
+      - key: PG_POOL_MAX
+        value: "10"
+      - key: METRICS_TOKEN
+        generateValue: true
+      # Optional: enables the AI assistant. Set it in the dashboard.
+      - key: OPENAI_API_KEY
+        sync: false

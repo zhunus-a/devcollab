@@ -68,17 +68,33 @@ const limiters = {
   wsConnect: new RateLimiter({ limit: env('RATE_LIMIT_WS_CONNECT', 60), windowMs: 60000 }),
 };
 
-// The client address. X-Forwarded-For is only trusted when the server runs
-// behind a reverse proxy that sets it (TRUST_PROXY=1); otherwise a client
-// could forge it to dodge limits.
+// The client address, used as the rate-limit key.
+//
+// Without a proxy (default) it is the TCP peer address. Behind a reverse
+// proxy, headers are only trusted when configured, because clients can send
+// any header they like:
+//   CLIENT_IP_HEADER=true-client-ip  – a header the edge proxy always sets
+//                                      and overwrites (e.g. Cloudflare's).
+//   TRUST_PROXY=<n>                   – n trusted proxies append to
+//                                      X-Forwarded-For; the client address is
+//                                      the n-th entry from the RIGHT. Entries
+//                                      further left were sent by the client
+//                                      and are ignored (they can be forged).
 function clientIp(req) {
-  if (process.env.TRUST_PROXY === '1') {
-    const forwarded = req.headers['x-forwarded-for'];
-    if (typeof forwarded === 'string' && forwarded.trim()) {
-      return forwarded.split(',')[0].trim();
-    }
+  const peer = req.socket?.remoteAddress || 'unknown';
+  const hops = Number(process.env.TRUST_PROXY || 0);
+  if (!Number.isInteger(hops) || hops < 1) return peer;
+
+  const named = (process.env.CLIENT_IP_HEADER || '').toLowerCase();
+  if (named) {
+    const value = req.headers[named];
+    if (typeof value === 'string' && value.trim() && value.length <= 64) return value.trim();
   }
-  return req.socket?.remoteAddress || 'unknown';
+
+  const forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded !== 'string' || !forwarded.trim()) return peer;
+  const entries = forwarded.split(',').map(entry => entry.trim()).filter(Boolean);
+  return entries[Math.max(0, entries.length - hops)] || peer;
 }
 
 module.exports = { RateLimiter, limiters, clientIp };
