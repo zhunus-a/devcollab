@@ -1800,3 +1800,25 @@ body.project-nonmember .project-member-only { display: none !important; }
 .account-form input { padding: 10px; border: 1px solid #d9ddeb; border-radius: 8px; }
 #accountMessage { min-height: 1.2em; font-size: 13px; color: #374151; }
 #accountMessage.error { color: #bd3350; }
+
+/* Full-screen editor: the editing area fills the window. */
+.fullscreen-only { display: none; }
+body.editor-fullscreen { overflow: hidden; }
+body.editor-fullscreen .fullscreen-only { display: inline-flex; }
+body.editor-fullscreen .editor-layout {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  border-radius: 0;
+}
+body.editor-fullscreen .editor-layout > * { min-height: 0; overflow: auto; }
+body.editor-fullscreen .code-pane { display: flex; flex-direction: column; overflow: hidden; }
+body.editor-fullscreen .code-top { flex-wrap: wrap; gap: 8px; }
+body.editor-fullscreen .code-editor,
+body.editor-fullscreen .monaco-container { flex: 1 1 auto; height: auto; min-height: 0; resize: none; }
+body.editor-fullscreen .editor-layout.panels-hidden { grid-template-columns: minmax(0, 1fr); }
+body.editor-fullscreen .editor-layout.panels-hidden .files-panel,
+body.editor-fullscreen .editor-layout.panels-hidden .right-panel { display: none; }
