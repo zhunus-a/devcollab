@@ -41,6 +41,12 @@ services:
         value: "10"
       - key: METRICS_TOKEN
         generateValue: true
+      # Optional: email two-factor authentication via Resend.
+      # Set both in the dashboard (see docs/DEPLOYMENT.md).
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
       # Optional: enables the AI assistant. Set it in the dashboard.
       - key: OPENAI_API_KEY
         sync: false

@@ -28,6 +28,16 @@
       <p id="authError" role="alert"></p>
       <button id="authSubmit" class="primary" type="submit">Login</button>
     </form>
+    <form id="codeForm" hidden>
+      <p id="codeHelp">We emailed a 6-digit code. Enter it to finish signing in.</p>
+      <label for="codeInput">Code</label>
+      <input id="codeInput" inputmode="numeric" autocomplete="one-time-code"
+             pattern="[0-9 ]{6,7}" maxlength="7" required>
+      <p id="codeError" role="alert"></p>
+      <button id="codeSubmit" class="primary" type="submit">Verify</button>
+      <button id="codeResend" type="button" class="outline">Send a new code</button>
+      <button id="codeCancel" type="button" class="outline">Back to login</button>
+    </form>
     <button id="switchAuth" type="button">
       Don't have an account? Register
     </button>
@@ -57,7 +67,7 @@
     </button>
     </nav>
 
-            <div class="sidebar-foot"><div id="currentUsername"></div><button id="logoutButton" type="button">Logout</button><span class="avatar">DC</span><span>Student workspace<small>Week 9–10
+            <div class="sidebar-foot"><div id="currentUsername"></div><button id="accountButton" class="member-only" type="button">Account security</button><button id="logoutButton" type="button">Logout</button><span class="avatar">DC</span><span>Student workspace<small>Week 9–10
                         prototype</small></span></div>
         </aside>
         <main class="main">
@@ -140,6 +150,34 @@
             <div class="modal-actions"><button type="button" id="cancelDialog" class="outline">Cancel</button><button
                     type="submit" class="primary">Create Project</button></div>
         </form>
+    </dialog>
+    <dialog id="accountDialog" aria-labelledby="accountTitle">
+        <div class="modal-heading">
+            <h2 id="accountTitle">Account security</h2>
+            <button type="button" id="closeAccount" class="close" aria-label="Close">×</button>
+        </div>
+        <p id="accountSummary" class="account-summary"></p>
+        <form id="emailForm" class="account-form">
+            <h3>Email address</h3>
+            <label for="emailInput">New email</label>
+            <input id="emailInput" type="email" maxlength="254" required autocomplete="email">
+            <label for="emailPassword">Current password</label>
+            <input id="emailPassword" type="password" required autocomplete="current-password">
+            <button type="submit" class="primary">Send confirmation code</button>
+        </form>
+        <form id="emailCodeForm" class="account-form" hidden>
+            <label for="emailCode">Code sent to <span id="emailCodeTarget"></span></label>
+            <input id="emailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required>
+            <button type="submit" class="primary">Confirm email</button>
+        </form>
+        <form id="twoFactorForm" class="account-form">
+            <h3>Two-factor authentication</h3>
+            <p id="twoFactorHelp"></p>
+            <label for="twoFactorPassword">Current password</label>
+            <input id="twoFactorPassword" type="password" required autocomplete="current-password">
+            <button id="twoFactorToggle" type="submit" class="primary"></button>
+        </form>
+        <p id="accountMessage" role="status"></p>
     </dialog>
     <dialog id="fileConflictDialog" aria-labelledby="fileConflictTitle" aria-describedby="fileConflictHelp">
         <form id="fileConflictForm">

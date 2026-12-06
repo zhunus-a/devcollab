@@ -76,6 +76,14 @@ Start the application:
 
 Open http://localhost:3000
 
+## Two-factor authentication
+
+Users can protect their account with a code sent by email (sidebar →
+**Account security**). Emails are sent through Resend (`RESEND_API_KEY`);
+for local development, `MAIL_TRANSPORT=log npm start` prints the emails,
+including codes, to the console instead. See
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#email-two-factor-authentication).
+
 ## Deployment
 
 A Dockerfile and a Render Blueprint (`render.yaml` in the repository root)

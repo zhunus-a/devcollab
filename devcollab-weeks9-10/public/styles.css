@@ -1786,3 +1786,17 @@ body.project-nonmember .project-member-only { display: none !important; }
     gap: 3px;
   }
 }
+
+/* Two-factor login step and account security dialog */
+#codeForm { display: grid; gap: 12px; }
+#authForm[hidden], #switchAuth[hidden], #codeForm[hidden], .account-form[hidden] { display: none !important; }
+#codeError { color: #c62828; }
+#codeHelp { margin: 0; color: #374151; }
+#accountButton { cursor: pointer; padding: 8px; }
+.account-summary { color: #374151; }
+.account-form { display: grid; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
+.account-form h3 { margin: 0; font-size: 16px; }
+.account-form label { font-size: 13px; font-weight: 700; }
+.account-form input { padding: 10px; border: 1px solid #d9ddeb; border-radius: 8px; }
+#accountMessage { min-height: 1.2em; font-size: 13px; color: #374151; }
+#accountMessage.error { color: #bd3350; }

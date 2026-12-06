@@ -64,6 +64,10 @@ const limiters = {
   auth: new RateLimiter({ limit: env('RATE_LIMIT_AUTH', 30), windowMs: 60000 }),
   // Failed logins per username (slows down password guessing).
   loginFailures: new RateLimiter({ limit: env('RATE_LIMIT_LOGIN_FAILURES', 10), windowMs: 15 * 60000 }),
+  // Two-factor / verification emails sent per user.
+  emailSend: new RateLimiter({ limit: env('RATE_LIMIT_EMAIL_SEND', 5), windowMs: 15 * 60000 }),
+  // Wrong two-factor codes per user, across all of their login challenges.
+  codeFailures: new RateLimiter({ limit: env('RATE_LIMIT_CODE_FAILURES', 10), windowMs: 15 * 60000 }),
   // WebSocket connection attempts per IP.
   wsConnect: new RateLimiter({ limit: env('RATE_LIMIT_WS_CONNECT', 60), windowMs: 60000 }),
 };
