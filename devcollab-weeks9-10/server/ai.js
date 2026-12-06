@@ -1,7 +1,7 @@
 'use strict';
 
 const { getUser } = require('./auth');
-const db = require('./db');
+const { getAccess } = require('./access');
 
 const limits = new Map();
 const active = new Set();
@@ -40,18 +40,12 @@ async function handleAI(req, res, url, send, bodyJSON) {
     return true;
   }
 
-  const { rows } = await db.query(`
-    SELECT id FROM projects
-    WHERE id = $1 AND (
-      owner_id = $2 OR EXISTS (
-        SELECT 1 FROM project_members
-        WHERE project_id = $1 AND user_id = $2
-      )
-    )
-  `, [input.projectId, user.id]);
+  // Project members only (any role: the assistant reads code, it never
+  // changes project data). Others get 404, hiding whether the project exists.
+  const projectAccess = await getAccess(input.projectId, user.id);
 
-  if (!rows.length) {
-    send(res, 403, { error: 'Access denied' });
+  if (!projectAccess || !projectAccess.isMember) {
+    send(res, 404, { error: 'Project not found' });
     return true;
   }
 

@@ -249,6 +249,12 @@ async function startLiveCollab() {
     return;
   }
 
+  // Mirrors the server rule (the server refuses viewers at the handshake).
+  if (typeof canEditProject === 'function' && !canEditProject()) {
+    alert('Viewers have read-only access and cannot use Live Editing.');
+    return;
+  }
+
   if (!window.DevCollabY) {
     throw new Error('Yjs library is unavailable.');
   }

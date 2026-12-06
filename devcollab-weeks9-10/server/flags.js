@@ -31,34 +31,32 @@ async function readJson(req) {
   }
 }
 
-// ---------- Права доступа (BE-14) ----------
-async function access(projectId, userId) {
-  const { rows } = await db.query(
-    `SELECT p.owner_id,
-            p.is_public,
-            EXISTS (
-              SELECT 1 FROM project_members m
-              WHERE m.project_id = p.id AND m.user_id = $2
-            ) AS is_member
-     FROM projects p
-     WHERE p.id = $1`,
-    [projectId, userId]
-  );
-  if (!rows[0]) return null;
-  const r = rows[0];
-  const isOwner = Boolean(r.owner_id) && r.owner_id === userId;
-  const isMember = Boolean(r.is_member);
-  return {
-    canView: Boolean(r.is_public) || !r.owner_id || isOwner || isMember,
-    canEdit: isOwner || isMember,
-    isOwner,
-    isMember,
-  };
+// ---------- Access (BE-14) ----------
+// Delegates to the central access module: viewers and public visitors may
+// read flags and comments; creating, updating and commenting needs the
+// editor role or higher.
+const { getAccess } = require('./access');
+
+function access(projectId, userId) {
+  return getAccess(projectId, userId);
 }
 
+// A flag can only be assigned to someone who can act on it (editor or up).
 async function isProjectPerson(projectId, userId) {
   const a = await access(projectId, userId);
   return Boolean(a && a.canEdit);
+}
+
+function limitParam(req, fallback, max) {
+  const raw = new URL(req.url, 'http://localhost').searchParams.get('limit');
+  const n = Number(raw);
+  if (raw === null || raw === '' || !Number.isSafeInteger(n)) return fallback;
+  return Math.min(max, Math.max(1, n));
+}
+
+function offsetParam(req) {
+  const n = Number(new URL(req.url, 'http://localhost').searchParams.get('offset'));
+  return Number.isSafeInteger(n) && n > 0 ? Math.min(n, 100000) : 0;
 }
 
 // ---------- Уведомления и выборки ----------
@@ -130,8 +128,9 @@ async function handleFlagRoutes(req, res, pathname) {
          LEFT JOIN users cu ON cu.id = f.created_by
          LEFT JOIN users au ON au.id = f.assigned_to
          WHERE f.project_id = $1 AND ($2::text IS NULL OR f.status = $2)
-         ORDER BY f.created_at DESC`,
-        [m[1], status]
+         ORDER BY f.created_at DESC
+         LIMIT $3 OFFSET $4`,
+        [m[1], status, limitParam(req, 200, 500), offsetParam(req)]
       );
       sendJson(res, 200, rows);
       return true;
@@ -145,7 +144,7 @@ async function handleFlagRoutes(req, res, pathname) {
         return true;
       }
       if (!a.canEdit) {
-        sendJson(res, 403, { error: 'Forbidden' });
+        sendJson(res, 403, { error: 'Viewers have read-only access' });
         return true;
       }
 
@@ -203,6 +202,11 @@ async function handleFlagRoutes(req, res, pathname) {
     }
 
     // 3. Обновление статуса / исполнителя флага
+    if ((m = pathname.match(/^\/api\/(?:flags|notifications)\/(\d+)/)) && Number(m[1]) > 2147483647) {
+      sendJson(res, 404, { error: 'Not found' });
+      return true;
+    }
+
     if ((m = pathname.match(/^\/api\/flags\/(\d+)$/)) && method === 'PATCH') {
       const flag = await getFlagFull(Number(m[1]));
       if (!flag) {
@@ -215,7 +219,7 @@ async function handleFlagRoutes(req, res, pathname) {
         return true;
       }
       if (!a.canEdit) {
-        sendJson(res, 403, { error: 'Forbidden' });
+        sendJson(res, 403, { error: 'Viewers have read-only access' });
         return true;
       }
 
@@ -292,8 +296,9 @@ async function handleFlagRoutes(req, res, pathname) {
            FROM flag_comments c
            JOIN users u ON u.id = c.user_id
            WHERE c.flag_id = $1
-           ORDER BY c.created_at ASC`,
-          [flag.id]
+           ORDER BY c.created_at ASC
+           LIMIT $2 OFFSET $3`,
+          [flag.id, limitParam(req, 200, 500), offsetParam(req)]
         );
         sendJson(res, 200, rows);
         return true;
@@ -301,7 +306,7 @@ async function handleFlagRoutes(req, res, pathname) {
 
       if (method === 'POST') {
         if (!a.canEdit) {
-          sendJson(res, 403, { error: 'Forbidden' });
+          sendJson(res, 403, { error: 'Viewers have read-only access' });
           return true;
         }
         const { body } = await readJson(req);
@@ -345,8 +350,9 @@ async function handleFlagRoutes(req, res, pathname) {
          JOIN projects p ON p.id = f.project_id
          LEFT JOIN users cu ON cu.id = f.created_by
          WHERE f.assigned_to = $1 AND f.status = 'open'
-         ORDER BY f.created_at DESC`,
-        [user.id]
+         ORDER BY f.created_at DESC
+         LIMIT $2 OFFSET $3`,
+        [user.id, limitParam(req, 100, 500), offsetParam(req)]
       );
       sendJson(res, 200, rows);
       return true;
@@ -358,8 +364,8 @@ async function handleFlagRoutes(req, res, pathname) {
         `SELECT * FROM notifications
          WHERE user_id = $1
          ORDER BY created_at DESC
-         LIMIT 50`,
-        [user.id]
+         LIMIT $2 OFFSET $3`,
+        [user.id, limitParam(req, 50, 200), offsetParam(req)]
       );
       sendJson(res, 200, rows);
       return true;
@@ -387,9 +393,8 @@ async function handleFlagRoutes(req, res, pathname) {
       sendJson(res, err.status, { error: err.message });
       return true;
     }
-    console.error(err);
-    sendJson(res, 500, { error: 'Server error' });
-    return true;
+    // 500 / 503 handling is done by the main request handler.
+    throw err;
   }
 }
 

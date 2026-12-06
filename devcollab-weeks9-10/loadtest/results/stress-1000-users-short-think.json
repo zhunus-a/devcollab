@@ -1,0 +1,1485 @@
+{
+  "config": {
+    "BASE": "http://127.0.0.1:3999",
+    "USERS": 1000,
+    "PROJECTS": 50,
+    "rampSeconds": 60,
+    "steadySeconds": 120,
+    "thinkMs": [
+      50,
+      150
+    ]
+  },
+  "durationSeconds": 193,
+  "totals": {
+    "requests": 1281754,
+    "errors": 0,
+    "errorRatePercent": 0,
+    "throughputRps": 6642,
+    "ordinaryApiLatencyMs": {
+      "count": 1280754,
+      "p50": 6.8,
+      "p95": 49.9,
+      "p99": 88.9,
+      "max": 283.8
+    }
+  },
+  "endpoints": {
+    "login": {
+      "count": 1000,
+      "p50": 27.6,
+      "p95": 47.1,
+      "p99": 58.4,
+      "max": 91.6,
+      "steady": {
+        "count": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "statuses": {
+        "200": 1000
+      }
+    },
+    "get_project": {
+      "count": 263996,
+      "p50": 7.4,
+      "p95": 52.4,
+      "p99": 92.1,
+      "max": 283.8,
+      "steady": {
+        "count": 205500,
+        "p50": 13.2,
+        "p95": 56,
+        "p99": 97.4,
+        "max": 283.8
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "statuses": {
+        "200": 263996
+      }
+    },
+    "get_files": {
+      "count": 329210,
+      "p50": 5.4,
+      "p95": 37.1,
+      "p99": 80.3,
+      "max": 266.8,
+      "steady": {
+        "count": 256211,
+        "p50": 9.2,
+        "p95": 40,
+        "p99": 85.7,
+        "max": 266.8
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "statuses": {
+        "200": 329210
+      }
+    },
+    "list_projects": {
+      "count": 368887,
+      "p50": 7.5,
+      "p95": 52.4,
+      "p99": 92,
+      "max": 279.8,
+      "steady": {
+        "count": 288114,
+        "p50": 13,
+        "p95": 56,
+        "p99": 97.1,
+        "max": 279.8
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "statuses": {
+        "200": 368887
+      }
+    },
+    "notifications": {
+      "count": 78478,
+      "p50": 5.4,
+      "p95": 37.1,
+      "p99": 80.1,
+      "max": 251.7,
+      "steady": {
+        "count": 61366,
+        "p50": 9.3,
+        "p95": 39.6,
+        "p99": 85.2,
+        "max": 251.7
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "statuses": {
+        "200": 78478
+      }
+    },
+    "get_flags": {
+      "count": 131442,
+      "p50": 7.7,
+      "p95": 52.7,
+      "p99": 91.6,
+      "max": 282.7,
+      "steady": {
+        "count": 102180,
+        "p50": 13.4,
+        "p95": 56.3,
+        "p99": 96.4,
+        "max": 282.7
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "statuses": {
+        "200": 131442
+      }
+    },
+    "save_files": {
+      "count": 56266,
+      "p50": 11.4,
+      "p95": 57.8,
+      "p99": 95,
+      "max": 281.4,
+      "steady": {
+        "count": 43430,
+        "p50": 17.5,
+        "p95": 61.6,
+        "p99": 101.2,
+        "max": 281.4
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "statuses": {
+        "200": 19152,
+        "409": 37114
+      }
+    },
+    "members": {
+      "count": 52475,
+      "p50": 7.9,
+      "p95": 52.8,
+      "p99": 92.8,
+      "max": 277,
+      "steady": {
+        "count": 41003,
+        "p50": 13.5,
+        "p95": 56.3,
+        "p99": 98.1,
+        "max": 277
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "statuses": {
+        "200": 52475
+      }
+    }
+  },
+  "websocket": {
+    "opened": 1000,
+    "failedToOpen": 0,
+    "unexpectedCloses": 0,
+    "open": 0,
+    "peakOpen": 1000,
+    "sent": 34596,
+    "delivered": 573191,
+    "expectedDeliveries": 636848,
+    "errors": 3477,
+    "chatEchoLatencyMs": {
+      "count": 31119,
+      "p50": 6.2,
+      "p95": 35.1,
+      "p99": 45.5,
+      "max": 144.7
+    },
+    "deliveryRatio": 0.9
+  },
+  "server": {
+    "cpuPercentMax": 85.1,
+    "cpuPercentAvg": 81,
+    "rssMBMax": 207,
+    "heapMBMax": 68,
+    "eventLoopP99MsMax": 23.27,
+    "dbPoolWaitingMax": 350,
+    "dbPoolTotalMax": 20
+  },
+  "psMax": null,
+  "dbConnectionsMax": 22,
+  "afterTest": {
+    "t": 192,
+    "phase": "after",
+    "wsOpen": 0,
+    "server": {
+      "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+      "uptimeSeconds": 197,
+      "cpuPercent": 0.8,
+      "memoryMB": {
+        "rss": 146,
+        "heapUsed": 67
+      },
+      "eventLoopDelayMs": {
+        "p50": 21.05,
+        "p99": 25.12,
+        "max": 25.41
+      },
+      "dbPool": {
+        "total": 20,
+        "idle": 20,
+        "waiting": 0
+      },
+      "websockets": 0,
+      "realtimeListening": true
+    },
+    "dbConnections": {
+      "total": 22,
+      "active": 1
+    },
+    "generatorLoopP99Ms": 24.44
+  },
+  "samples": [
+    {
+      "t": 0,
+      "phase": "ramp",
+      "wsOpen": 0,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 5,
+        "cpuPercent": 0.9,
+        "memoryMB": {
+          "rss": 63,
+          "heapUsed": 9
+        },
+        "eventLoopDelayMs": {
+          "p50": 21.05,
+          "p99": 25.36,
+          "max": 26.98
+        },
+        "dbPool": {
+          "total": 1,
+          "idle": 1,
+          "waiting": 0
+        },
+        "websockets": 0,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 3,
+        "active": 1
+      },
+      "generatorLoopP99Ms": 0
+    },
+    {
+      "t": 5,
+      "phase": "ramp",
+      "wsOpen": 83,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 10,
+        "cpuPercent": 53.7,
+        "memoryMB": {
+          "rss": 90,
+          "heapUsed": 14
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.22,
+          "p99": 21.56,
+          "max": 21.95
+        },
+        "dbPool": {
+          "total": 6,
+          "idle": 6,
+          "waiting": 0
+        },
+        "websockets": 83,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 8,
+        "active": 1
+      },
+      "generatorLoopP99Ms": 21.59
+    },
+    {
+      "t": 10,
+      "phase": "ramp",
+      "wsOpen": 166,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 15,
+        "cpuPercent": 61.6,
+        "memoryMB": {
+          "rss": 105,
+          "heapUsed": 18
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.07,
+          "p99": 21.14,
+          "max": 21.15
+        },
+        "dbPool": {
+          "total": 11,
+          "idle": 9,
+          "waiting": 0
+        },
+        "websockets": 166,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 13,
+        "active": 3
+      },
+      "generatorLoopP99Ms": 21.18
+    },
+    {
+      "t": 15,
+      "phase": "ramp",
+      "wsOpen": 249,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 20,
+        "cpuPercent": 67.7,
+        "memoryMB": {
+          "rss": 109,
+          "heapUsed": 19
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.05,
+          "p99": 21.09,
+          "max": 21.84
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 20,
+          "waiting": 0
+        },
+        "websockets": 249,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 2
+      },
+      "generatorLoopP99Ms": 21.15
+    },
+    {
+      "t": 20,
+      "phase": "ramp",
+      "wsOpen": 332,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 25,
+        "cpuPercent": 72.4,
+        "memoryMB": {
+          "rss": 112,
+          "heapUsed": 20
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.02,
+          "p99": 21.07,
+          "max": 21.23
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 18,
+          "waiting": 0
+        },
+        "websockets": 332,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 1
+      },
+      "generatorLoopP99Ms": 21.07
+    },
+    {
+      "t": 25,
+      "phase": "ramp",
+      "wsOpen": 415,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 30,
+        "cpuPercent": 80.2,
+        "memoryMB": {
+          "rss": 140,
+          "heapUsed": 36
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.04,
+          "p99": 21.12,
+          "max": 26.62
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 14,
+          "waiting": 0
+        },
+        "websockets": 415,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 1
+      },
+      "generatorLoopP99Ms": 21
+    },
+    {
+      "t": 30,
+      "phase": "ramp",
+      "wsOpen": 498,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 35,
+        "cpuPercent": 85.5,
+        "memoryMB": {
+          "rss": 140,
+          "heapUsed": 26
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.02,
+          "p99": 21.35,
+          "max": 23.22
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 20,
+          "waiting": 0
+        },
+        "websockets": 498,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 1
+      },
+      "generatorLoopP99Ms": 21.05
+    },
+    {
+      "t": 35,
+      "phase": "ramp",
+      "wsOpen": 581,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 40,
+        "cpuPercent": 93.1,
+        "memoryMB": {
+          "rss": 145,
+          "heapUsed": 39
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.02,
+          "p99": 21.05,
+          "max": 28.64
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 20,
+          "waiting": 0
+        },
+        "websockets": 581,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 2
+      },
+      "generatorLoopP99Ms": 22.2
+    },
+    {
+      "t": 40,
+      "phase": "ramp",
+      "wsOpen": 664,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 45,
+        "cpuPercent": 102.6,
+        "memoryMB": {
+          "rss": 199,
+          "heapUsed": 16
+        },
+        "eventLoopDelayMs": {
+          "p50": 20,
+          "p99": 21.51,
+          "max": 24
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 22
+        },
+        "websockets": 664,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 2
+      },
+      "generatorLoopP99Ms": 21.68
+    },
+    {
+      "t": 45,
+      "phase": "ramp",
+      "wsOpen": 746,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 50,
+        "cpuPercent": 106.7,
+        "memoryMB": {
+          "rss": 199,
+          "heapUsed": 32
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.02,
+          "p99": 21.17,
+          "max": 21.36
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 40
+        },
+        "websockets": 746,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 1
+      },
+      "generatorLoopP99Ms": 22.5
+    },
+    {
+      "t": 50,
+      "phase": "ramp",
+      "wsOpen": 830,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 55,
+        "cpuPercent": 112.8,
+        "memoryMB": {
+          "rss": 216,
+          "heapUsed": 42
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.02,
+          "p99": 21.09,
+          "max": 21.23
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 7,
+          "waiting": 0
+        },
+        "websockets": 830,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 2
+      },
+      "generatorLoopP99Ms": 22.33
+    },
+    {
+      "t": 55,
+      "phase": "ramp",
+      "wsOpen": 913,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 60,
+        "cpuPercent": 119.6,
+        "memoryMB": {
+          "rss": 220,
+          "heapUsed": 50
+        },
+        "eventLoopDelayMs": {
+          "p50": 20,
+          "p99": 22.17,
+          "max": 23.25
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 64
+        },
+        "websockets": 913,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 3
+      },
+      "generatorLoopP99Ms": 25.43
+    },
+    {
+      "t": 60,
+      "phase": "ramp",
+      "wsOpen": 996,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 65,
+        "cpuPercent": 129.8,
+        "memoryMB": {
+          "rss": 207,
+          "heapUsed": 25
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.04,
+          "p99": 21.58,
+          "max": 22.84
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 7,
+          "waiting": 0
+        },
+        "websockets": 996,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 4
+      },
+      "generatorLoopP99Ms": 22.58
+    },
+    {
+      "t": 65,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 70,
+        "cpuPercent": 80.6,
+        "memoryMB": {
+          "rss": 207,
+          "heapUsed": 32
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.02,
+          "p99": 20.99,
+          "max": 21.59
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 17
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 3
+      },
+      "generatorLoopP99Ms": 21.07
+    },
+    {
+      "t": 70,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 75,
+        "cpuPercent": 77.1,
+        "memoryMB": {
+          "rss": 190,
+          "heapUsed": 47
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.04,
+          "p99": 21.4,
+          "max": 21.73
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 350
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 3
+      },
+      "generatorLoopP99Ms": 29
+    },
+    {
+      "t": 75,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 80,
+        "cpuPercent": 78.9,
+        "memoryMB": {
+          "rss": 187,
+          "heapUsed": 55
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.04,
+          "p99": 21.46,
+          "max": 21.68
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 19,
+          "waiting": 0
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 1
+      },
+      "generatorLoopP99Ms": 38.27
+    },
+    {
+      "t": 80,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 85,
+        "cpuPercent": 79.2,
+        "memoryMB": {
+          "rss": 188,
+          "heapUsed": 19
+        },
+        "eventLoopDelayMs": {
+          "p50": 20,
+          "p99": 21.43,
+          "max": 21.77
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 20,
+          "waiting": 0
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 3
+      },
+      "generatorLoopP99Ms": 21.04
+    },
+    {
+      "t": 85,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 90,
+        "cpuPercent": 76.9,
+        "memoryMB": {
+          "rss": 187,
+          "heapUsed": 45
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.04,
+          "p99": 21.25,
+          "max": 24.35
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 220
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 5
+      },
+      "generatorLoopP99Ms": 21.41
+    },
+    {
+      "t": 90,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 95,
+        "cpuPercent": 78.7,
+        "memoryMB": {
+          "rss": 188,
+          "heapUsed": 55
+        },
+        "eventLoopDelayMs": {
+          "p50": 20,
+          "p99": 21.54,
+          "max": 21.73
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 142
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 4
+      },
+      "generatorLoopP99Ms": 30.26
+    },
+    {
+      "t": 95,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 100,
+        "cpuPercent": 77.1,
+        "memoryMB": {
+          "rss": 187,
+          "heapUsed": 45
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.05,
+          "p99": 22.71,
+          "max": 51.81
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 320
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 2
+      },
+      "generatorLoopP99Ms": 28.07
+    },
+    {
+      "t": 100,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 105,
+        "cpuPercent": 78.6,
+        "memoryMB": {
+          "rss": 188,
+          "heapUsed": 51
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.02,
+          "p99": 23.27,
+          "max": 25.89
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 112
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 4
+      },
+      "generatorLoopP99Ms": 23.2
+    },
+    {
+      "t": 105,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 110,
+        "cpuPercent": 85.1,
+        "memoryMB": {
+          "rss": 190,
+          "heapUsed": 63
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.04,
+          "p99": 22.1,
+          "max": 23.2
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 139
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 2
+      },
+      "generatorLoopP99Ms": 26.85
+    },
+    {
+      "t": 110,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 115,
+        "cpuPercent": 83.6,
+        "memoryMB": {
+          "rss": 192,
+          "heapUsed": 33
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.05,
+          "p99": 22.32,
+          "max": 22.77
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 19,
+          "waiting": 0
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 2
+      },
+      "generatorLoopP99Ms": 27.71
+    },
+    {
+      "t": 115,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 120,
+        "cpuPercent": 83.2,
+        "memoryMB": {
+          "rss": 191,
+          "heapUsed": 51
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.04,
+          "p99": 21.36,
+          "max": 25.21
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 50
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 4
+      },
+      "generatorLoopP99Ms": 22.38
+    },
+    {
+      "t": 120,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 125,
+        "cpuPercent": 81,
+        "memoryMB": {
+          "rss": 190,
+          "heapUsed": 46
+        },
+        "eventLoopDelayMs": {
+          "p50": 20,
+          "p99": 21.89,
+          "max": 23.02
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 18,
+          "waiting": 0
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 3
+      },
+      "generatorLoopP99Ms": 27.26
+    },
+    {
+      "t": 125,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 130,
+        "cpuPercent": 81.2,
+        "memoryMB": {
+          "rss": 190,
+          "heapUsed": 36
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.04,
+          "p99": 21.82,
+          "max": 26.35
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 227
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 7
+      },
+      "generatorLoopP99Ms": 30.92
+    },
+    {
+      "t": 130,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 135,
+        "cpuPercent": 81.4,
+        "memoryMB": {
+          "rss": 190,
+          "heapUsed": 45
+        },
+        "eventLoopDelayMs": {
+          "p50": 20,
+          "p99": 21.68,
+          "max": 24.99
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 226
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 3
+      },
+      "generatorLoopP99Ms": 37.85
+    },
+    {
+      "t": 135,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 140,
+        "cpuPercent": 81.8,
+        "memoryMB": {
+          "rss": 189,
+          "heapUsed": 55
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.02,
+          "p99": 22.1,
+          "max": 22.63
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 276
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 1
+      },
+      "generatorLoopP99Ms": 21.45
+    },
+    {
+      "t": 140,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 145,
+        "cpuPercent": 81.2,
+        "memoryMB": {
+          "rss": 190,
+          "heapUsed": 66
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.04,
+          "p99": 22.45,
+          "max": 23.99
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 76
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 4
+      },
+      "generatorLoopP99Ms": 25.1
+    },
+    {
+      "t": 145,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 150,
+        "cpuPercent": 81,
+        "memoryMB": {
+          "rss": 189,
+          "heapUsed": 29
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.04,
+          "p99": 21.73,
+          "max": 22.35
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 146
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 2
+      },
+      "generatorLoopP99Ms": 29.49
+    },
+    {
+      "t": 150,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 155,
+        "cpuPercent": 82.2,
+        "memoryMB": {
+          "rss": 190,
+          "heapUsed": 64
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.04,
+          "p99": 21.64,
+          "max": 22.25
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 10,
+          "waiting": 0
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 7
+      },
+      "generatorLoopP99Ms": 33.1
+    },
+    {
+      "t": 155,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 160,
+        "cpuPercent": 82.8,
+        "memoryMB": {
+          "rss": 190,
+          "heapUsed": 21
+        },
+        "eventLoopDelayMs": {
+          "p50": 20,
+          "p99": 21.22,
+          "max": 21.81
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 15,
+          "waiting": 0
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 3
+      },
+      "generatorLoopP99Ms": 35.95
+    },
+    {
+      "t": 160,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 165,
+        "cpuPercent": 80.7,
+        "memoryMB": {
+          "rss": 189,
+          "heapUsed": 54
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.04,
+          "p99": 21.59,
+          "max": 23.25
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 174
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 6
+      },
+      "generatorLoopP99Ms": 37.75
+    },
+    {
+      "t": 165,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 170,
+        "cpuPercent": 81.1,
+        "memoryMB": {
+          "rss": 188,
+          "heapUsed": 41
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.02,
+          "p99": 21.97,
+          "max": 23.71
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 2
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 3
+      },
+      "generatorLoopP99Ms": 22.72
+    },
+    {
+      "t": 170,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 175,
+        "cpuPercent": 82.6,
+        "memoryMB": {
+          "rss": 187,
+          "heapUsed": 22
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.02,
+          "p99": 21.41,
+          "max": 22.89
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 131
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 5
+      },
+      "generatorLoopP99Ms": 25.36
+    },
+    {
+      "t": 175,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 180,
+        "cpuPercent": 82.6,
+        "memoryMB": {
+          "rss": 188,
+          "heapUsed": 61
+        },
+        "eventLoopDelayMs": {
+          "p50": 20,
+          "p99": 22.12,
+          "max": 26.9
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 152
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 3
+      },
+      "generatorLoopP99Ms": 24.23
+    },
+    {
+      "t": 180,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 185,
+        "cpuPercent": 81.2,
+        "memoryMB": {
+          "rss": 190,
+          "heapUsed": 68
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.02,
+          "p99": 21.32,
+          "max": 24.95
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 0,
+          "waiting": 75
+        },
+        "websockets": 1000,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 1
+      },
+      "generatorLoopP99Ms": 22.99
+    },
+    {
+      "t": 185,
+      "phase": "stopping",
+      "wsOpen": 0,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 190,
+        "cpuPercent": 5.5,
+        "memoryMB": {
+          "rss": 191,
+          "heapUsed": 67
+        },
+        "eventLoopDelayMs": {
+          "p50": 21.05,
+          "p99": 27.89,
+          "max": 28.44
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 20,
+          "waiting": 0
+        },
+        "websockets": 0,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 1
+      },
+      "generatorLoopP99Ms": 26.82
+    },
+    {
+      "t": 190,
+      "phase": "stopping",
+      "wsOpen": 0,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 195,
+        "cpuPercent": 0.5,
+        "memoryMB": {
+          "rss": 144,
+          "heapUsed": 67
+        },
+        "eventLoopDelayMs": {
+          "p50": 20.99,
+          "p99": 25.77,
+          "max": 26.43
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 20,
+          "waiting": 0
+        },
+        "websockets": 0,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 1
+      },
+      "generatorLoopP99Ms": 23.69
+    },
+    {
+      "t": 192,
+      "phase": "after",
+      "wsOpen": 0,
+      "server": {
+        "instanceId": "8f5ffdc3-5191-4a67-8282-1ffa6f5d3bb9",
+        "uptimeSeconds": 197,
+        "cpuPercent": 0.8,
+        "memoryMB": {
+          "rss": 146,
+          "heapUsed": 67
+        },
+        "eventLoopDelayMs": {
+          "p50": 21.05,
+          "p99": 25.12,
+          "max": 25.41
+        },
+        "dbPool": {
+          "total": 20,
+          "idle": 20,
+          "waiting": 0
+        },
+        "websockets": 0,
+        "realtimeListening": true
+      },
+      "dbConnections": {
+        "total": 22,
+        "active": 1
+      },
+      "generatorLoopP99Ms": 24.44
+    }
+  ]
+}

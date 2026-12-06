@@ -636,6 +636,23 @@ legend {
 #logoutButton { cursor: pointer; padding: 8px; }
 #appShell.hidden, #authScreen.hidden { display: none !important; }
 
+/* Guest mode: hide everything that needs an account */
+body.guest-mode .member-only { display: none !important; }
+
+/* Project roles: the server enforces these rules; the UI only mirrors them. */
+body.project-readonly .editor-only { display: none !important; }
+body.project-nonmember .project-member-only { display: none !important; }
+.role-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #e0e7ff; color: #3730a3; font-size: 12px; font-weight: 600; vertical-align: middle; text-transform: capitalize; }
+.role-badge.readonly { background: #fef3c7; color: #92400e; }
+.member-row select { margin-left: 8px; }
+.member-add { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.load-more { grid-column: 1 / -1; justify-self: center; }
+.chat-readonly { color: #6b7280; font-size: 13px; }
+.guest-entry { display: grid; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #e5e7eb; text-align: center; }
+.guest-entry > span { color: #6b7280; font-size: 13px; }
+.guest-entry small { color: #6b7280; }
+.guest-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 12px; font-weight: 600; vertical-align: middle; }
+
 #fileConflictDialog {
     width: min(calc(100% - 24px), 880px);
     max-height: calc(100% - 24px);
