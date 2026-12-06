@@ -65,9 +65,10 @@ Configure the database:
 
     export DATABASE_URL="postgres://postgres:postgres@127.0.0.1:5432/devcollab"
 
-Initialize the database:
+Initialize (or migrate) the database. The command is idempotent and keeps
+existing data; `npm start` also runs it automatically:
 
-    node server/init-db.js
+    npm run migrate
 
 Start the application:
 
@@ -77,7 +78,8 @@ Open http://localhost:3000
 
 ## Database
 
-The application uses nine PostgreSQL tables:
+The application uses eleven PostgreSQL tables (sessions and live_rooms
+were added for access control and horizontal scaling):
 
 - users
 - projects
@@ -88,12 +90,32 @@ The application uses nine PostgreSQL tables:
 - notifications
 - chat_messages
 - activity_events
+- sessions
+- live_rooms
+
+## Roles and access control
+
+Every project has an owner and members with a role:
+
+| Action | Owner | Admin | Editor | Viewer | Non-member |
+|---|---|---|---|---|---|
+| Open project, read code, flags, comments | ✔ | ✔ | ✔ | ✔ | public projects only |
+| Read chat, join meetings, analytics, AI | ✔ | ✔ | ✔ | ✔ | ✘ |
+| Save files, live editing, flags, comments, post chat | ✔ | ✔ | ✔ | ✘ | ✘ |
+| Rename / change visibility, manage viewers and editors | ✔ | ✔ | ✘ | ✘ | ✘ |
+| Grant or remove admins, delete the project | ✔ | ✘ | ✘ | ✘ | ✘ |
+
+All rules are enforced on the server, for REST and WebSocket alike. Private
+projects answer 404 to non-members (their existence is not revealed).
+Members that existed before roles were introduced, and members added through
+the API without a role, are editors. See
+[docs/SCALABILITY_AND_SECURITY.md](docs/SCALABILITY_AND_SECURITY.md).
 
 ## Collaboration
 
-Project owners can add and remove members.
-Owners and members can edit shared project files,
-create flags, assign tasks and exchange chat messages.
+Project owners and admins add members and choose their role.
+Editors can edit shared project files, create flags, assign tasks and
+exchange chat messages; viewers have read-only access.
 
 File saving uses PostgreSQL transactions and revision
 control. A stale revision returns HTTP 409 Conflict.
@@ -112,19 +134,36 @@ Initialize test tables:
 
     DATABASE_URL="postgres://postgres:postgres@127.0.0.1:5432/devcollab_test" node server/init-db.js
 
-Run automated integration tests:
+Run automated integration tests (functional, security, resilience and
+two-instance tests):
 
     npm test
+
+Run a load test (see docs/SCALABILITY_AND_SECURITY.md for details):
+
+    createdb devcollab_load
+    DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/devcollab_load npm run loadtest:seed
+    DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/devcollab_load \
+      TRUST_PROXY=1 METRICS_TOKEN=secret PORT=3999 npm start
+    BASE=http://127.0.0.1:3999 METRICS_TOKEN=secret USERS=1000 \
+      DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/devcollab_load npm run loadtest
 
 Tests must use the dedicated devcollab_test database.
 
 ## Security
 
-- Password hashing using scrypt
-- HttpOnly session cookies
-- Owner and member permission checks
+- Password hashing using scrypt (asynchronous, constant-time comparison)
+- HttpOnly session cookies backed by a PostgreSQL session table (token
+  hashes only); logout and expiry apply to every instance immediately
+- Role-based access control (owner, admin, editor, viewer) enforced on the
+  server for every REST endpoint and WebSocket
+- Permission changes close or downgrade live connections immediately;
+  WebSocket writes are re-authorized inside the SQL statement that saves them
+- 404 for private projects to non-members (no IDOR, no existence leaks)
+- Rate limiting for logins, failed logins per account, API requests and
+  WebSocket connections (HTTP 429 with Retry-After)
+- Origin checks for WebSockets and state-changing API requests
 - Parameterized PostgreSQL queries
-- WebSocket authentication and origin validation
 - Input validation and message length limits
 - Sandboxed code preview
 
@@ -132,8 +171,11 @@ Tests must use the dedicated devcollab_test database.
 
 - File collaboration uses revision-based saving rather
   than character-by-character real-time editing.
-- User sessions are stored in server memory.
-- Active Sessions tracks connected project chat users.
+- Active Sessions shows chat users connected to the instance serving the
+  request.
+- Live editing and meetings require routing by projectId when several
+  instances run behind a load balancer.
+- Rate limits are counted per instance.
 - Notifications are refreshed manually.
 - Monaco, React and Babel use external CDN libraries.
 - Local database credentials are for development only.
@@ -177,6 +219,6 @@ Local model download and inference testing are pending.
 
 - WebRTC connectivity across different networks may require TURN.
 - Live editing currently supports one file per session.
-- Automatic reconnection is not implemented.
+- Chat reconnects automatically; live editing and meetings do not.
 - Analytics records personal code activity from activation onward.
 - Dedicated automated tests for newer features are pending.

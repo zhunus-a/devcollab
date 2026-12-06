@@ -5,7 +5,11 @@
   "description": "DevCollab Week 9–10 frontend and project API milestone",
   "scripts": {
     "start": "node server/index.js",
-    "test": "node --require ./tests/test-db.js --test --test-concurrency=1 tests/*.test.js"
+    "migrate": "node server/init-db.js",
+    "test": "node --require ./tests/test-db.js --test --test-concurrency=1 tests/*.test.js",
+    "test:security": "node --require ./tests/test-db.js --test tests/security.test.js tests/resilience.test.js",
+    "loadtest:seed": "node loadtest/seed.js",
+    "loadtest": "node loadtest/run.js"
   },
   "engines": {
     "node": ">=18"

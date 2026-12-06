@@ -2,6 +2,27 @@
 
 const db = require('./db');
 const { getUser } = require('./auth');
+const { getAccess } = require('./access');
+
+// Aggregated statistics are cached briefly per project. The cache is only
+// consulted AFTER the caller's membership has been verified, so it never
+// serves data to someone who may not see it; entries expire after
+// ANALYTICS_CACHE_MS (default 15 s), bounding staleness.
+const CACHE_MS = Number(process.env.ANALYTICS_CACHE_MS ?? 15000);
+const cache = new Map();
+
+function cached(projectId) {
+  const entry = cache.get(projectId);
+  if (entry && entry.expires > Date.now()) return entry.value;
+  cache.delete(projectId);
+  return null;
+}
+
+function remember(projectId, value) {
+  if (!CACHE_MS) return;
+  if (cache.size > 5000) cache.clear();
+  cache.set(projectId, { value, expires: Date.now() + CACHE_MS });
+}
 
 async function handleAnalytics(req, res, url, send) {
 
@@ -53,24 +74,32 @@ async function handleAnalytics(req, res, url, send) {
     return true;
   }
 
-  const projectId = decodeURIComponent(match[1]);
-
-  const { rows: projects } = await db.query(`
-    SELECT id, name, files_revision
-    FROM projects
-    WHERE id = $1 AND (
-      owner_id = $2 OR EXISTS (
-        SELECT 1 FROM project_members
-        WHERE project_id = $1
-        AND user_id = $2
-      )
-    )
-  `, [projectId, user.id]);
-
-  if (!projects.length) {
-    send(res, 403, { error: 'Access denied' });
+  let projectId;
+  try {
+    projectId = decodeURIComponent(match[1]);
+  } catch {
+    send(res, 404, { error: 'Project not found' });
     return true;
   }
+
+  // Members only. Non-members get 404 whether or not the project exists.
+  const projectAccess = await getAccess(projectId, user.id);
+  if (!projectAccess || !projectAccess.isMember) {
+    send(res, 404, { error: 'Project not found' });
+    return true;
+  }
+
+  const hit = cached(projectId);
+  if (hit) {
+    send(res, 200, hit);
+    return true;
+  }
+
+  const projects = [{
+    id: projectAccess.row.id,
+    name: projectAccess.row.name,
+    files_revision: projectAccess.row.files_revision
+  }];
 
   const { rows: team } = await db.query(`
     SELECT id, username
@@ -84,8 +113,12 @@ async function handleAnalytics(req, res, url, send) {
     ORDER BY username
   `, [projectId]);
 
+  // One pass over the project's activity and messages instead of several
+  // correlated sub-queries per user and per day.
   const { rows: events } = await db.query(`
-    SELECT event_type, COUNT(*)::int AS total
+    SELECT event_type, COUNT(*)::int AS total,
+           COALESCE(SUM((metadata->>'duration_seconds')::numeric)
+             FILTER (WHERE event_type = 'meeting_leave'), 0) AS duration
     FROM activity_events
     WHERE project_id = $1
     GROUP BY event_type
@@ -94,6 +127,9 @@ async function handleAnalytics(req, res, url, send) {
   const counts = Object.fromEntries(
     events.map(row => [row.event_type, row.total])
   );
+  const duration = [{
+    total: events.reduce((sum, row) => sum + Number(row.duration), 0)
+  }];
 
   const { rows: tasks } = await db.query(`
     SELECT status, COUNT(*)::int AS total
@@ -112,86 +148,67 @@ async function handleAnalytics(req, res, url, send) {
     WHERE project_id = $1
   `, [projectId]);
 
-  const { rows: duration } = await db.query(`
-    SELECT COALESCE(SUM(
-      (metadata->>'duration_seconds')::numeric
-    ), 0) AS total
-    FROM activity_events
-    WHERE project_id = $1
-    AND event_type = 'meeting_leave'
-  `, [projectId]);
-
   const { rows: contributions } = await db.query(`
-    SELECT
-      u.id,
-      u.username,
-
-      (
-        SELECT COUNT(*)::int
-        FROM activity_events a
-        WHERE a.project_id = $1
-        AND a.user_id = u.id
-        AND a.event_type = 'code_saved'
-      ) AS saves,
-
-      (
-        SELECT COUNT(*)::int
-        FROM activity_events a
-        WHERE a.project_id = $1
-        AND a.user_id = u.id
-        AND a.event_type = 'live_edit'
-      ) AS edits,
-
-      (
-        SELECT COUNT(*)::int
-        FROM chat_messages m
-        WHERE m.project_id = $1
-        AND m.user_id = u.id
-      ) AS messages
-
-    FROM users u
-
-    WHERE u.id IN (
-      SELECT owner_id FROM projects WHERE id = $1
+    WITH team AS (
+      SELECT owner_id AS id FROM projects WHERE id = $1
       UNION
-      SELECT user_id FROM project_members
+      SELECT user_id FROM project_members WHERE project_id = $1
+    ),
+    activity AS (
+      SELECT user_id,
+             COUNT(*) FILTER (WHERE event_type = 'code_saved')::int AS saves,
+             COUNT(*) FILTER (WHERE event_type = 'live_edit')::int AS edits
+      FROM activity_events
+      WHERE project_id = $1 AND event_type IN ('code_saved', 'live_edit')
+      GROUP BY user_id
+    ),
+    chat AS (
+      SELECT user_id, COUNT(*)::int AS messages
+      FROM chat_messages
       WHERE project_id = $1
+      GROUP BY user_id
     )
-
+    SELECT u.id, u.username,
+           COALESCE(a.saves, 0) AS saves,
+           COALESCE(a.edits, 0) AS edits,
+           COALESCE(c.messages, 0) AS messages
+    FROM team t
+    JOIN users u ON u.id = t.id
+    LEFT JOIN activity a ON a.user_id = u.id
+    LEFT JOIN chat c ON c.user_id = u.id
     ORDER BY saves DESC, edits DESC, u.username
   `, [projectId]);
 
+  // Index-friendly date ranges instead of created_at::date = day.
   const { rows: daily } = await db.query(`
     WITH days AS (
-      SELECT generate_series(
-        CURRENT_DATE - 6,
-        CURRENT_DATE,
-        INTERVAL '1 day'
-      )::date AS day
+      SELECT generate_series(CURRENT_DATE - 6, CURRENT_DATE, INTERVAL '1 day')::date AS day
+    ),
+    edits AS (
+      SELECT created_at::date AS day, COUNT(*)::int AS total
+      FROM activity_events
+      WHERE project_id = $1
+        AND created_at >= CURRENT_DATE - 6
+        AND event_type IN ('code_saved', 'live_edit')
+      GROUP BY 1
+    ),
+    msgs AS (
+      SELECT created_at::date AS day, COUNT(*)::int AS total
+      FROM chat_messages
+      WHERE project_id = $1
+        AND created_at >= CURRENT_DATE - 6
+      GROUP BY 1
     )
-    SELECT
-      to_char(d.day, 'YYYY-MM-DD') AS day,
-
-      (
-        SELECT COUNT(*)::int
-        FROM activity_events a
-        WHERE a.project_id = $1
-        AND a.created_at::date = d.day
-        AND a.event_type IN ('code_saved', 'live_edit')
-      ) AS edits,
-
-      (
-        SELECT COUNT(*)::int
-        FROM chat_messages m
-        WHERE m.project_id = $1
-        AND m.created_at::date = d.day
-      ) AS messages
-
+    SELECT to_char(d.day, 'YYYY-MM-DD') AS day,
+           COALESCE(e.total, 0) AS edits,
+           COALESCE(m.total, 0) AS messages
     FROM days d
+    LEFT JOIN edits e ON e.day = d.day
+    LEFT JOIN msgs m ON m.day = d.day
     ORDER BY d.day
   `, [projectId]);
 
-  send(res, 200, {
+  const payload = {
     project: projects[0],
 
     stats: {
@@ -212,8 +229,10 @@ async function handleAnalytics(req, res, url, send) {
     team,
     contributions,
     daily
-  });
+  };
 
+  remember(projectId, payload);
+  send(res, 200, payload);
   return true;
 }
 

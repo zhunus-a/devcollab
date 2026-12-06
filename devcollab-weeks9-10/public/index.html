@@ -97,11 +97,11 @@
                         <div class="code-top">
                             <span id="fileLabel">App.js</span>
                             <div class="editor-actions">
-                                <button id="flagLine" class="primary small member-only" type="button">Flag Line</button>
-<button id="saveCode" class="primary small member-only" type="button" disabled>Save</button>
+                                <button id="flagLine" class="primary small member-only editor-only" type="button">Flag Line</button>
+<button id="saveCode" class="primary small member-only editor-only" type="button" disabled>Save</button>
                                 <button id="runPreview" class="primary small" type="button">▶ Preview</button>
-<button id="liveEditingButton" class="outline small member-only" type="button">Live Editing</button>
-<span id="liveEditingStatus" class="member-only"></span>
+<button id="liveEditingButton" class="outline small member-only editor-only" type="button">Live Editing</button>
+<span id="liveEditingStatus" class="member-only editor-only"></span>
                             </div>
                         </div>
                         <textarea id="codeContent" class="code-editor" spellcheck="false"
@@ -110,10 +110,10 @@
                         <p id="editorStatus" class="editor-note" role="status"></p>
                     </div>
                     <aside class="right-panel">
-                        <div class="tabs" role="tablist"><button class="tab active member-only" data-tab="chat" role="tab"
-                                aria-selected="true">Chat</button><button class="tab member-only" data-tab="members" role="tab"
+                        <div class="tabs" role="tablist"><button class="tab active member-only project-member-only" data-tab="chat" role="tab"
+                                aria-selected="true">Chat</button><button class="tab member-only project-member-only" data-tab="members" role="tab"
                                 aria-selected="false">Members</button><button class="tab member-only" data-tab="flags" role="tab" aria-selected="false">Flags</button><button class="tab" data-tab="preview" role="tab"
-                                aria-selected="false">Preview</button><button class="tab" data-tab="console" role="tab" aria-selected="false">Console</button><button class="tab member-only" data-tab="meeting" role="tab" aria-selected="false">Meeting</button><button class="tab member-only" data-tab="ai" role="tab" aria-selected="false">AI</button></div>
+                                aria-selected="false">Preview</button><button class="tab" data-tab="console" role="tab" aria-selected="false">Console</button><button class="tab member-only project-member-only" data-tab="meeting" role="tab" aria-selected="false">Meeting</button><button class="tab member-only project-member-only" data-tab="ai" role="tab" aria-selected="false">AI</button></div>
                         <div id="panelContent" class="panel-content"></div>
 <div id="meetingHost" hidden></div>
                     </aside>

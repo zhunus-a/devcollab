@@ -153,7 +153,7 @@ test('guest mode: anonymous users see only public projects, read-only', async ()
   const priv = (await (await call('POST', '/api/projects', { name: 'Gina private', visibility: 'private' }, owner)).json()).project;
   const pub = (await (await call('POST', '/api/projects', { name: 'Gina public', visibility: 'public' }, owner)).json()).project;
   await call('POST', `/api/projects/${pub.id}/members`, { username: 'tester' }, owner);
-  // An ownerless private project: visible to signed-in users, not to guests
+  // An ownerless private project: nobody was granted access, so nobody sees it
   await db.query(`INSERT INTO projects (id, name, is_public) VALUES ('legacy-private', 'Legacy', false)`);
 
   // The guest list contains only public projects and no member ids
@@ -165,7 +165,7 @@ test('guest mode: anonymous users see only public projects, read-only', async ()
   assert(guestList.every(p => p.members.length === 0));
   assert.equal((await call('GET', '/api/projects/legacy-private')).status, 404);
   assert.equal((await call('GET', '/api/projects/legacy-private/files')).status, 404);
-  assert.equal((await call('GET', '/api/projects/legacy-private', null, owner)).status, 200);
+  assert.equal((await call('GET', '/api/projects/legacy-private', null, owner)).status, 404);
 
   // A guest can read a public project's files, but not a private one's
   const files = await call('GET', `/api/projects/${pub.id}/files`);

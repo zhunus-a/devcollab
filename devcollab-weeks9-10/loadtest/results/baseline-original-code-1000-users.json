@@ -1,0 +1,798 @@
+{
+  "config": {
+    "BASE": "http://127.0.0.1:3998",
+    "USERS": 1000,
+    "PROJECTS": 50,
+    "rampSeconds": 60,
+    "steadySeconds": 120,
+    "thinkMs": [
+      1000,
+      3000
+    ]
+  },
+  "durationSeconds": 195,
+  "totals": {
+    "requests": 50303,
+    "errors": 1,
+    "errorRatePercent": 0,
+    "throughputRps": 257,
+    "ordinaryApiLatencyMs": {
+      "count": 49303,
+      "p50": 753.8,
+      "p95": 2089.7,
+      "p99": 2782.7,
+      "max": 3326
+    }
+  },
+  "endpoints": {
+    "login": {
+      "count": 1000,
+      "p50": 138.8,
+      "p95": 1024,
+      "p99": 1373.9,
+      "max": 1476.4,
+      "steady": {
+        "count": 22,
+        "p50": 1357.2,
+        "p95": 1446.6,
+        "p99": 1476.4,
+        "max": 1476.4
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "statuses": {
+        "200": 1000
+      }
+    },
+    "get_project": {
+      "count": 10979,
+      "p50": 525.2,
+      "p95": 1542.5,
+      "p99": 2148.7,
+      "max": 2359.5,
+      "steady": {
+        "count": 8179,
+        "p50": 543.9,
+        "p95": 1396.8,
+        "p99": 2163.5,
+        "max": 2359.5
+      },
+      "errors": 1,
+      "errorRate": 0.01,
+      "statuses": {
+        "200": 10978,
+        "network:ECONNRESET": 1
+      }
+    },
+    "get_files": {
+      "count": 13467,
+      "p50": 803.5,
+      "p95": 2276.8,
+      "p99": 3033.9,
+      "max": 3314,
+      "steady": {
+        "count": 10290,
+        "p50": 817.2,
+        "p95": 2075.6,
+        "p99": 3130.2,
+        "max": 3314
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "statuses": {
+        "200": 13467
+      }
+    },
+    "list_projects": {
+      "count": 11120,
+      "p50": 789,
+      "p95": 2169.8,
+      "p99": 2905.2,
+      "max": 3288.2,
+      "steady": {
+        "count": 9042,
+        "p50": 792.9,
+        "p95": 2060.2,
+        "p99": 2938.9,
+        "max": 3288.2
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "statuses": {
+        "200": 11120
+      }
+    },
+    "get_flags": {
+      "count": 4894,
+      "p50": 800,
+      "p95": 2159.6,
+      "p99": 2840,
+      "max": 3301.6,
+      "steady": {
+        "count": 3937,
+        "p50": 800,
+        "p95": 2053.3,
+        "p99": 2841.5,
+        "max": 3301.6
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "statuses": {
+        "200": 4894
+      }
+    },
+    "save_files": {
+      "count": 3924,
+      "p50": 822.2,
+      "p95": 2143.3,
+      "p99": 2860.1,
+      "max": 3326,
+      "steady": {
+        "count": 3216,
+        "p50": 817.6,
+        "p95": 2071.7,
+        "p99": 2777.1,
+        "max": 3326
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "statuses": {
+        "200": 1236,
+        "409": 2688
+      }
+    },
+    "members": {
+      "count": 2002,
+      "p50": 828.9,
+      "p95": 2253.5,
+      "p99": 2981.7,
+      "max": 3262.3,
+      "steady": {
+        "count": 1624,
+        "p50": 839.7,
+        "p95": 2066,
+        "p99": 3069.6,
+        "max": 3262.3
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "statuses": {
+        "200": 2002
+      }
+    },
+    "notifications": {
+      "count": 2917,
+      "p50": 541,
+      "p95": 1529.5,
+      "p99": 2177.8,
+      "max": 2365.7,
+      "steady": {
+        "count": 2337,
+        "p50": 540.3,
+        "p95": 1409.3,
+        "p99": 2177.8,
+        "max": 2365.7
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "statuses": {
+        "200": 2917
+      }
+    }
+  },
+  "websocket": {
+    "opened": 1000,
+    "failedToOpen": 0,
+    "unexpectedCloses": 0,
+    "open": 0,
+    "peakOpen": 1000,
+    "sent": 2494,
+    "delivered": 44621,
+    "expectedDeliveries": 45673,
+    "errors": 0,
+    "chatEchoLatencyMs": {
+      "count": 2367,
+      "p50": 7711,
+      "p95": 27125,
+      "p99": 39691.1,
+      "max": 55471.1
+    },
+    "deliveryRatio": 0.977
+  },
+  "server": null,
+  "psMax": {
+    "cpuPercent": 138,
+    "rssMB": 387
+  },
+  "dbConnectionsMax": 12,
+  "afterTest": {
+    "t": 195,
+    "phase": "after",
+    "wsOpen": 0,
+    "dbConnections": {
+      "total": 2,
+      "active": 1
+    },
+    "ps": {
+      "cpuPercent": 0,
+      "rssMB": 302
+    },
+    "generatorLoopP99Ms": 22.9
+  },
+  "samples": [
+    {
+      "t": 0,
+      "phase": "ramp",
+      "wsOpen": 0,
+      "dbConnections": {
+        "total": 2,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 0,
+        "rssMB": 62
+      },
+      "generatorLoopP99Ms": 0
+    },
+    {
+      "t": 5,
+      "phase": "ramp",
+      "wsOpen": 82,
+      "dbConnections": {
+        "total": 7,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 55.8,
+        "rssMB": 110
+      },
+      "generatorLoopP99Ms": 21.74
+    },
+    {
+      "t": 10,
+      "phase": "ramp",
+      "wsOpen": 165,
+      "dbConnections": {
+        "total": 8,
+        "active": 3
+      },
+      "ps": {
+        "cpuPercent": 76.3,
+        "rssMB": 116
+      },
+      "generatorLoopP99Ms": 21.61
+    },
+    {
+      "t": 15,
+      "phase": "ramp",
+      "wsOpen": 247,
+      "dbConnections": {
+        "total": 11,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 81.3,
+        "rssMB": 161
+      },
+      "generatorLoopP99Ms": 21.51
+    },
+    {
+      "t": 20,
+      "phase": "ramp",
+      "wsOpen": 330,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 102.8,
+        "rssMB": 219
+      },
+      "generatorLoopP99Ms": 21.79
+    },
+    {
+      "t": 25,
+      "phase": "ramp",
+      "wsOpen": 410,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 109.3,
+        "rssMB": 241
+      },
+      "generatorLoopP99Ms": 21.58
+    },
+    {
+      "t": 30,
+      "phase": "ramp",
+      "wsOpen": 483,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 114.9,
+        "rssMB": 296
+      },
+      "generatorLoopP99Ms": 21.68
+    },
+    {
+      "t": 35,
+      "phase": "ramp",
+      "wsOpen": 550,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 118.7,
+        "rssMB": 313
+      },
+      "generatorLoopP99Ms": 21.41
+    },
+    {
+      "t": 40,
+      "phase": "ramp",
+      "wsOpen": 616,
+      "dbConnections": {
+        "total": 12,
+        "active": 2
+      },
+      "ps": {
+        "cpuPercent": 117,
+        "rssMB": 337
+      },
+      "generatorLoopP99Ms": 21.82
+    },
+    {
+      "t": 45,
+      "phase": "ramp",
+      "wsOpen": 682,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 116.2,
+        "rssMB": 346
+      },
+      "generatorLoopP99Ms": 21.82
+    },
+    {
+      "t": 50,
+      "phase": "ramp",
+      "wsOpen": 747,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 119.5,
+        "rssMB": 349
+      },
+      "generatorLoopP99Ms": 21.68
+    },
+    {
+      "t": 55,
+      "phase": "ramp",
+      "wsOpen": 811,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 115.5,
+        "rssMB": 363
+      },
+      "generatorLoopP99Ms": 21.43
+    },
+    {
+      "t": 60,
+      "phase": "ramp",
+      "wsOpen": 874,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 118.8,
+        "rssMB": 364
+      },
+      "generatorLoopP99Ms": 23.86
+    },
+    {
+      "t": 65,
+      "phase": "steady",
+      "wsOpen": 965,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 134.6,
+        "rssMB": 382
+      },
+      "generatorLoopP99Ms": 21.51
+    },
+    {
+      "t": 70,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 131.4,
+        "rssMB": 384
+      },
+      "generatorLoopP99Ms": 22.77
+    },
+    {
+      "t": 75,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 135.8,
+        "rssMB": 387
+      },
+      "generatorLoopP99Ms": 21.23
+    },
+    {
+      "t": 80,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 129,
+        "rssMB": 376
+      },
+      "generatorLoopP99Ms": 21.69
+    },
+    {
+      "t": 85,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 130.2,
+        "rssMB": 380
+      },
+      "generatorLoopP99Ms": 21.68
+    },
+    {
+      "t": 90,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 134.7,
+        "rssMB": 378
+      },
+      "generatorLoopP99Ms": 21.28
+    },
+    {
+      "t": 95,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 129.9,
+        "rssMB": 377
+      },
+      "generatorLoopP99Ms": 21.22
+    },
+    {
+      "t": 100,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 2
+      },
+      "ps": {
+        "cpuPercent": 138,
+        "rssMB": 365
+      },
+      "generatorLoopP99Ms": 22.87
+    },
+    {
+      "t": 105,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 132.1,
+        "rssMB": 363
+      },
+      "generatorLoopP99Ms": 21.22
+    },
+    {
+      "t": 110,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 134.1,
+        "rssMB": 353
+      },
+      "generatorLoopP99Ms": 21.33
+    },
+    {
+      "t": 115,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 131.4,
+        "rssMB": 344
+      },
+      "generatorLoopP99Ms": 21.17
+    },
+    {
+      "t": 120,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 130.5,
+        "rssMB": 339
+      },
+      "generatorLoopP99Ms": 21.63
+    },
+    {
+      "t": 125,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 2
+      },
+      "ps": {
+        "cpuPercent": 133.2,
+        "rssMB": 339
+      },
+      "generatorLoopP99Ms": 21.64
+    },
+    {
+      "t": 130,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 133.1,
+        "rssMB": 318
+      },
+      "generatorLoopP99Ms": 22.15
+    },
+    {
+      "t": 135,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 2
+      },
+      "ps": {
+        "cpuPercent": 131.8,
+        "rssMB": 315
+      },
+      "generatorLoopP99Ms": 23
+    },
+    {
+      "t": 140,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 2
+      },
+      "ps": {
+        "cpuPercent": 129.5,
+        "rssMB": 317
+      },
+      "generatorLoopP99Ms": 21.15
+    },
+    {
+      "t": 145,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 129.3,
+        "rssMB": 315
+      },
+      "generatorLoopP99Ms": 28.43
+    },
+    {
+      "t": 150,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 132.4,
+        "rssMB": 322
+      },
+      "generatorLoopP99Ms": 21.95
+    },
+    {
+      "t": 155,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 131.7,
+        "rssMB": 321
+      },
+      "generatorLoopP99Ms": 21.59
+    },
+    {
+      "t": 160,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 123.5,
+        "rssMB": 310
+      },
+      "generatorLoopP99Ms": 21.38
+    },
+    {
+      "t": 165,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 133.7,
+        "rssMB": 315
+      },
+      "generatorLoopP99Ms": 21.97
+    },
+    {
+      "t": 170,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 135.1,
+        "rssMB": 313
+      },
+      "generatorLoopP99Ms": 21.3
+    },
+    {
+      "t": 175,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 131.5,
+        "rssMB": 312
+      },
+      "generatorLoopP99Ms": 21.28
+    },
+    {
+      "t": 180,
+      "phase": "steady",
+      "wsOpen": 1000,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 131.3,
+        "rssMB": 322
+      },
+      "generatorLoopP99Ms": 24.28
+    },
+    {
+      "t": 185,
+      "phase": "stopping",
+      "wsOpen": 0,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 0.3,
+        "rssMB": 321
+      },
+      "generatorLoopP99Ms": 22.9
+    },
+    {
+      "t": 190,
+      "phase": "stopping",
+      "wsOpen": 0,
+      "dbConnections": {
+        "total": 12,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 0,
+        "rssMB": 308
+      },
+      "generatorLoopP99Ms": 26.95
+    },
+    {
+      "t": 195,
+      "phase": "stopping",
+      "wsOpen": 0,
+      "dbConnections": {
+        "total": 2,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 0,
+        "rssMB": 302
+      },
+      "generatorLoopP99Ms": 26.21
+    },
+    {
+      "t": 195,
+      "phase": "after",
+      "wsOpen": 0,
+      "dbConnections": {
+        "total": 2,
+        "active": 1
+      },
+      "ps": {
+        "cpuPercent": 0,
+        "rssMB": 302
+      },
+      "generatorLoopP99Ms": 22.9
+    }
+  ]
+}

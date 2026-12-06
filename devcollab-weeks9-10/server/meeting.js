@@ -2,8 +2,21 @@
 
 const { WebSocketServer, WebSocket } = require('ws');
 const { randomUUID } = require('node:crypto');
-const { getUser } = require('./auth');
+const { getUser, sessionTokenHash } = require('./auth');
+const { getAccess, checkConnections, rankOf, ROLE_RANK } = require('./access');
+const realtime = require('./realtime');
+const wsCommon = require('./ws-common');
 const db = require('./db');
+
+// WebRTC signaling for project meetings. Project members (viewer and up) may
+// join; audio/video does not modify project data. Connections are dropped as
+// soon as membership or the session is revoked (realtime events), and all
+// connections are re-checked in one query every 15 s.
+//
+// Peers in one meeting must reach the same instance: route /ws/meeting by
+// projectId at the load balancer (see docs/SCALABILITY_AND_SECURITY.md).
+
+const RECHECK_MS = Number(process.env.WS_RECHECK_MS || 15000);
 
 function attachMeeting(server) {
 
@@ -18,28 +31,34 @@ function attachMeeting(server) {
     }
   }
 
-  async function canAccess(projectId, userId) {
-    const { rows } = await db.query(`
-      SELECT id FROM projects
-      WHERE id = $1 AND (
-        owner_id = $2 OR EXISTS (
-          SELECT 1 FROM project_members
-          WHERE project_id = $1
-          AND user_id = $2
-        )
-      )
-    `, [projectId, userId]);
-
-    return rows.length > 0;
+  async function revalidate(sockets) {
+    const list = sockets.filter(ws => ws.readyState === WebSocket.OPEN);
+    if (!list.length) return;
+    const results = await checkConnections(
+      list.map(ws => ({ tokenHash: ws.tokenHash, projectId: ws.projectId }))
+    );
+    list.forEach((ws, i) => {
+      const result = results[i];
+      if (!result || result.userId !== ws.user.id || rankOf(result.role) < ROLE_RANK.viewer) {
+        ws.close(1008, 'Access denied');
+      }
+    });
   }
 
-  async function authorized(ws) {
-    const user = await getUser(ws.request);
-
-    return user &&
-      user.id === ws.user.id &&
-      await canAccess(ws.projectId, user.id);
+  function onRevalidateError(error) {
+    console.error('Meeting revalidation failed:', error.message);
   }
+
+  realtime.on('event', event => {
+    if (event?.type === 'acl') {
+      revalidate([...wss.clients].filter(ws =>
+        ws.projectId === event.projectId && (!event.userId || ws.user.id === event.userId)
+      )).catch(onRevalidateError);
+    } else if (event?.type === 'session-revoked') {
+      revalidate([...wss.clients].filter(ws => ws.user.id === event.userId)).catch(onRevalidateError);
+    }
+  });
+  realtime.on('resync', () => revalidate([...wss.clients]).catch(onRevalidateError));
 
   function participant(ws) {
     return {
@@ -58,13 +77,7 @@ function attachMeeting(server) {
 
   async function broadcast(projectId, data, exclude) {
     for (const ws of room(projectId)) {
-      if (ws === exclude) continue;
-
-      if (await authorized(ws)) {
-        send(ws, data);
-      } else {
-        ws.close(1008, 'Access denied');
-      }
+      if (ws !== exclude) send(ws, data);
     }
   }
 
@@ -78,24 +91,11 @@ function attachMeeting(server) {
 
     socket.on('error', onError);
 
-    function reject(status) {
-      socket.end(
-        'HTTP/1.1 ' + status +
-        '\r\nConnection: close\r\n\r\n'
-      );
-    }
+    const reject = status => wsCommon.reject(socket, status);
 
     try {
-      const origin = new URL(
-        req.headers.origin || 'http://invalid'
-      );
-
-      if (
-        !['http:', 'https:'].includes(origin.protocol) ||
-        origin.host !== req.headers.host
-      ) {
-        return reject('403 Forbidden');
-      }
+      const problem = wsCommon.precheck(req);
+      if (problem) return reject(problem);
 
       const user = await getUser(req);
       const projectId = url.searchParams.get('projectId');
@@ -104,8 +104,9 @@ function attachMeeting(server) {
         return reject('401 Unauthorized');
       }
 
-      if (!projectId ||
-          !await canAccess(projectId, user.id)) {
+      const projectAccess = await getAccess(projectId, user.id);
+
+      if (!projectAccess || !projectAccess.isMember) {
         return reject('403 Forbidden');
       }
 
@@ -118,7 +119,7 @@ function attachMeeting(server) {
         ws.peerId = randomUUID();
         ws.projectId = projectId;
         ws.user = user;
-        ws.request = req;
+        ws.tokenHash = sessionTokenHash(req);
         ws.joined = false;
         ws.isAlive = true;
 
@@ -127,13 +128,14 @@ function attachMeeting(server) {
 
     } catch (error) {
       console.error(error);
-      reject('500 Internal Server Error');
+      reject(db.isUnavailableError(error) ? '503 Service Unavailable' : '500 Internal Server Error');
     }
   });
 
   wss.on('connection', ws => {
 
-    ws.on('error', console.error);
+    wsCommon.track(ws);
+    ws.on('error', error => console.error('Meeting socket error:', error.message));
 
     ws.on('pong', () => {
       ws.isAlive = true;
@@ -160,11 +162,6 @@ function attachMeeting(server) {
           return;
         }
 
-        if (!await authorized(ws)) {
-          ws.close(1008, 'Access denied');
-          return;
-        }
-
         let data;
 
         try {
@@ -184,11 +181,7 @@ function attachMeeting(server) {
           const existing = [];
 
           for (const peer of room(ws.projectId)) {
-            if (await authorized(peer)) {
-              existing.push(participant(peer));
-            } else {
-              peer.close(1008, 'Access denied');
-            }
+            existing.push(participant(peer));
           }
 
           if (room(ws.projectId).length >= 6) {
@@ -243,11 +236,6 @@ function attachMeeting(server) {
           );
 
           if (!target || target === ws) return;
-
-          if (!await authorized(target)) {
-            target.close(1008, 'Access denied');
-            return;
-          }
 
           const signal = data.signal;
 
@@ -316,31 +304,22 @@ function attachMeeting(server) {
     });
   });
 
-  const heartbeat = setInterval(async () => {
+  const heartbeat = setInterval(() => {
+    const alive = [];
 
     for (const ws of wss.clients) {
-
-      try {
-        if (!ws.isAlive) {
-          ws.terminate();
-          continue;
-        }
-
-        if (!await authorized(ws)) {
-          ws.close(1008, 'Access denied');
-          continue;
-        }
-
-        ws.isAlive = false;
-        ws.ping();
-
-      } catch (error) {
-        console.error(error);
-        ws.close(1011, 'Server error');
+      if (!ws.isAlive) {
+        ws.terminate();
+        continue;
       }
+
+      ws.isAlive = false;
+      ws.ping();
+      alive.push(ws);
     }
 
-  }, 15000);
+    revalidate(alive).catch(onRevalidateError);
+  }, RECHECK_MS);
 
   heartbeat.unref();
 

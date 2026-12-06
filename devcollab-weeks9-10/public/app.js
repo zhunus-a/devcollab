@@ -155,6 +155,8 @@ async function api(url, options = {}) {
     }
 
     const messages = {
+      429: 'Too many requests. Please wait a moment and try again.',
+      503: 'The server is busy or temporarily unavailable. Please try again shortly.',
       400: 'Invalid request.',
       401: 'Invalid username or password.',
       403: 'Access denied. You do not have permission.',
@@ -228,6 +230,7 @@ function showWorkspace(user) {
   $('#authScreen').classList.add('hidden');
   $('#appShell').classList.remove('hidden');
   refresh();
+  openProjectFromHash();
 }
 
 $('#switchAuth').addEventListener('click', () => {
@@ -309,25 +312,51 @@ async function initializeAuth() {
 }
 function el(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; }
 function setStatus(message) { $('#status').textContent = message || ''; }
-async function refresh() {
+const PROJECT_PAGE_SIZE = 50;
+let projectsNextOffset = null;
+
+// The server filters and paginates: only projects the user may see are
+// returned, one page at a time.
+function projectListUrl(offset) {
+  const params = new URLSearchParams({
+    scope: isGuest() ? 'public' : projectView === 'shared' ? 'shared' : 'mine',
+    limit: String(PROJECT_PAGE_SIZE),
+    offset: String(offset)
+  });
+  const term = $('#search').value.trim();
+  const visibility = $('#visibilityFilter').value;
+  if (term) params.set('q', term.slice(0, 60));
+  if (visibility !== 'all') params.set('visibility', visibility);
+  return '/api/projects?' + params;
+}
+
+async function refresh(append = false) {
   const request = ++projectListRequest;
   const user = currentUser;
   const grid = $('#projectGrid');
   setStatus('');
-  grid.replaceChildren(el('p', 'muted', 'Loading projects…'));
+  if (!append) grid.replaceChildren(el('p', 'muted', 'Loading projects…'));
   try {
-    const result = await api('/api/projects');
+    const result = await api(projectListUrl(append ? projectsNextOffset || 0 : 0));
     if (request !== projectListRequest || user !== currentUser) return;
-    projects = result.projects;
+    projects = append ? projects.concat(result.projects) : result.projects;
+    projectsNextOffset = result.nextOffset ?? null;
     renderProjects();
   } catch (error) {
     if (request !== projectListRequest || user !== currentUser) return;
-    grid.replaceChildren();
+    if (!append) grid.replaceChildren();
     setStatus(`Could not load projects: ${error.message}`);
   }
 }
 
+let searchTimer = null;
+function scheduleRefresh() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => refresh(), 250);
+}
+
 function isSharedProject(project, userId) {
+  if (project.role) return project.role !== 'owner';
   return project.ownerId !== userId && Array.isArray(project.members) &&
     project.members.some(member => (member?.userId ?? member) === userId);
 }
@@ -359,15 +388,12 @@ function renderProjects() {
       empty.append(el('strong', '', 'No public projects yet'),
         el('p', '', 'Sign in to create your own project.'));
     } else if (ownProjects) {
-      empty.append(el('strong', '', 'No projects of your own'));
-      if (projects.some(project => isSharedProject(project, userId))) {
-        const shared = el('button', 'ghost', 'Open Shared with me');
-        shared.type = 'button';
-        shared.addEventListener('click', () => selectProjectView('shared'));
-        empty.append(shared);
-      } else {
-        empty.append(el('p', '', 'Create a project to get started.'));
-      }
+      // The list is paginated per view, so offer the shared view directly.
+      const shared = el('button', 'ghost', 'Open Shared with me');
+      shared.type = 'button';
+      shared.addEventListener('click', () => selectProjectView('shared'));
+      empty.append(el('strong', '', 'No projects of your own'),
+        el('p', '', 'Create a project to get started.'), shared);
     } else {
       empty.append(el('strong', '', 'No shared projects yet'),
         el('p', '', 'Ask a project owner to add your username in Members.'));
@@ -376,8 +402,88 @@ function renderProjects() {
     return;
   }
 
-    for (const p of visible) { const card = el('article', 'card'); card.append(el('span', 'folder-icon', '▣'), el('h2', '', p.name), el('p', '', p.description || 'No description yet')); const foot = el('div', 'card-foot'), actions = el('div', 'card-actions'); const open = el('button', 'ghost', 'Open'), del = el('button', 'ghost danger', 'Delete'); open.type = 'button'; del.type = 'button'; open.addEventListener('click', () => openProject(p)); del.addEventListener('click', async () => { if (!confirm(`Delete "${p.name}"?`)) return; try { await api(`/api/projects/${encodeURIComponent(p.id)}`, { method: 'DELETE' }); await refresh(); } catch (e) { setStatus(e.message); } }); if (isGuest()) open.textContent = 'View'; actions.append(open); if (!isGuest()) actions.append(del); foot.append(el('span', 'card-meta', `${p.visibility} · ${p.language || 'JavaScript'}`), actions); card.append(foot); grid.append(card); }
+    for (const p of visible) {
+      const card = el('article', 'card');
+      const title = el('h2', '', p.name);
+      if (p.role && p.role !== 'owner') title.append(el('span', 'role-badge' + (p.permissions?.canEdit ? '' : ' readonly'), p.role));
+      card.append(el('span', 'folder-icon', '▣'), title, el('p', '', p.description || 'No description yet'));
+      const foot = el('div', 'card-foot'), actions = el('div', 'card-actions');
+      const open = el('button', 'ghost', p.permissions?.canEdit ? 'Open' : 'View');
+      open.type = 'button';
+      open.addEventListener('click', () => openProject(p));
+      actions.append(open);
+      // Only offered to the owner; the server refuses everyone else anyway.
+      if (!isGuest() && p.permissions?.canDelete) {
+        const del = el('button', 'ghost danger', 'Delete');
+        del.type = 'button';
+        del.addEventListener('click', async () => { if (!confirm(`Delete "${p.name}"?`)) return; try { await api(`/api/projects/${encodeURIComponent(p.id)}`, { method: 'DELETE' }); await refresh(); } catch (e) { setStatus(e.message); } });
+        actions.append(del);
+      }
+      foot.append(el('span', 'card-meta', `${p.visibility} · ${p.language || 'JavaScript'}`), actions);
+      card.append(foot);
+      grid.append(card);
+    }
+    if (projectsNextOffset !== null) {
+      const more = el('button', 'outline load-more', 'Load more projects');
+      more.type = 'button';
+      more.addEventListener('click', () => { more.disabled = true; refresh(true); });
+      grid.append(more);
+    }
 }
+
+// ---------- Project permissions in the UI ----------
+// The server enforces every rule below; the UI only hides what would be refused.
+
+function projectPermissions() {
+  return currentProject?.permissions || {};
+}
+
+function canEditProject() {
+  return !isGuest() && Boolean(projectPermissions().canEdit);
+}
+
+function isProjectMember() {
+  return !isGuest() && Boolean(projectPermissions().canChat);
+}
+
+function applyProjectAccessUI() {
+  const open = Boolean(currentProject);
+  document.body.classList.toggle('project-readonly', open && !canEditProject());
+  document.body.classList.toggle('project-nonmember', open && !isProjectMember());
+}
+
+// Shareable links: #project=<id>. Opening one still goes through the API,
+// which answers 404 to anyone without access.
+function projectIdFromHash() {
+  const match = location.hash.match(/^#project=(.+)$/);
+  if (!match) return null;
+  try { return decodeURIComponent(match[1]); } catch { return null; }
+}
+
+function setProjectHash(projectId) {
+  const target = projectId ? '#project=' + encodeURIComponent(projectId) : '';
+  if (location.hash !== target) {
+    history.replaceState(null, '', location.pathname + location.search + target);
+  }
+}
+
+async function openProjectFromHash() {
+  const id = projectIdFromHash();
+  if (!id || !currentUser || currentProject?.id === id) return;
+  try {
+    const { project } = await api('/api/projects/' + encodeURIComponent(id));
+    if (currentUser) openProject(project);
+  } catch (error) {
+    setProjectHash(null);
+    setStatus(error.status === 404
+      ? 'Project not found, or you do not have access to it.'
+      : 'Could not open project: ' + error.message);
+  }
+}
+
+window.addEventListener('hashchange', () => {
+  if (projectIdFromHash()) openProjectFromHash();
+});
 function fileSnapshot(files) {
   return Object.fromEntries(fileKeys.map(key => [key, files[key] ?? defaultFiles[key]]));
 }
@@ -402,10 +508,12 @@ async function openProject(project) {
   stopChat();
   currentProject = project;
   currentFile = null;
+  setProjectHash(project.id);
+  applyProjectAccessUI();
   const session = {
     url: `/api/projects/${encodeURIComponent(project.id)}/files`,
     saving: false,
-    readOnly: isGuest()
+    readOnly: !canEditProject()
   };
   editorSession = session;
 
@@ -418,13 +526,22 @@ async function openProject(project) {
     ? 'Read-only view. Sign in to edit code, chat and collaborate.'
     : 'Edit and save your project files';
   $('#editorProjectName').textContent = project.name;
-  if (isGuest()) $('#editorProjectName').append(el('span', 'guest-badge', 'Read-only'));
+  if (session.readOnly) $('#editorProjectName').append(el('span', 'guest-badge', 'Read-only'));
+  if (!isGuest() && project.role) $('#editorProjectName').append(el('span', 'role-badge', project.role));
   $('#codeContent').value = '';
   updateEditorControls();
-  chooseTab(isGuest() ? 'preview' : 'chat');
+  chooseTab(isProjectMember() ? 'chat' : 'preview');
   setEditorStatus('Loading files…');
 
   try {
+    // Permissions may have changed since the list was loaded.
+    const fresh = await api(`/api/projects/${encodeURIComponent(project.id)}`);
+    if (editorSession !== session) return;
+    if (fresh.project.permissions?.canEdit !== project.permissions?.canEdit ||
+        fresh.project.role !== project.role) {
+      editorSession = null;
+      return openProject(fresh.project);
+    }
     const data = await api(session.url);
     if (editorSession !== session) return;
 
@@ -436,7 +553,16 @@ async function openProject(project) {
     setEditorStatus('');
     if (session.readOnly) chooseTab('preview'); // render the preview now that files are loaded
   } catch (error) {
-    if (editorSession === session) setEditorStatus('Failed to load files: ' + error.message);
+    if (editorSession !== session) return;
+    if (error.status === 404) {
+      // Access was removed or the project was deleted.
+      editorSession = null;
+      closeProject();
+      setStatus('Project not found, or you no longer have access to it.');
+      refresh();
+      return;
+    }
+    setEditorStatus('Failed to load files: ' + error.message);
   }
 }
 
@@ -460,6 +586,8 @@ function closeProject() {
   currentProject = null;
   editorSession = null;
   currentFile = null;
+  setProjectHash(null);
+  applyProjectAccessUI();
   $('#dashboard').classList.remove('hidden');
   $('#editorView').classList.add('hidden');
   $('#newProject').classList.remove('hidden');
@@ -653,7 +781,7 @@ function flagButton(label, action) {
 }
 
 async function createCodeFlag() {
-  if (isGuest()) return;
+  if (!canEditProject()) return;
   if (!currentProject || !editorSession?.draft || !currentFile) {
     return;
   }
@@ -901,8 +1029,12 @@ async function loadCodeFlags() {
 // ==========================================
 
 let chatSocket = null;
+let chatRetryTimer = null;
+let chatRetries = 0;
 
 function stopChat() {
+  clearTimeout(chatRetryTimer);
+  chatRetryTimer = null;
   if (chatSocket) {
     const socket = chatSocket;
     chatSocket = null;
@@ -1023,9 +1155,20 @@ function openChat() {
     attributeFilter: ['class']
   });
 
+  const readOnlyNote = el('p', 'chat-readonly', 'You have read-only (viewer) access: you can read the chat but not post.');
+  readOnlyNote.hidden = true;
+  root.insertBefore(readOnlyNote, status);
+
+  function applyPostingRights(canPost) {
+    form.hidden = !canPost;
+    readOnlyNote.hidden = canPost;
+  }
+  applyPostingRights(canEditProject());
+
   socket.addEventListener('open', () => {
     if (!isCurrent()) return;
 
+    chatRetries = 0;
     online.textContent = 'Connected';
     input.disabled = false;
     button.disabled = false;
@@ -1040,6 +1183,7 @@ function openChat() {
       for (const item of data.messages) {
         history.set(item.id, item);
       }
+      if (typeof data.canPost === 'boolean') applyPostingRights(data.canPost);
 
       renderMessages();
     }
@@ -1047,6 +1191,18 @@ function openChat() {
     if (data.type === 'message') {
       history.set(data.message.id, data.message);
       renderMessages();
+    }
+
+    if (data.type === 'role') {
+      // The owner changed this user's role while connected.
+      applyPostingRights(Boolean(data.canPost));
+      if (currentProject === project) {
+        project.role = data.role;
+        project.permissions = { ...project.permissions, role: data.role, canEdit: Boolean(data.canPost) };
+        if (editorSession) editorSession.readOnly = !data.canPost;
+        applyProjectAccessUI();
+        updateEditorControls();
+      }
     }
 
     if (data.type === 'presence') {
@@ -1060,7 +1216,7 @@ function openChat() {
     }
   });
 
-  socket.addEventListener('close', () => {
+  socket.addEventListener('close', event => {
     observer.disconnect();
 
     if (!isCurrent()) return;
@@ -1069,9 +1225,27 @@ function openChat() {
     button.disabled = true;
     input.disabled = true;
 
+    if (event.code === 1008) {
+      // Access was revoked: do not retry.
+      status.textContent = 'Your access to this project chat was removed.';
+      return;
+    }
+
+    // Temporary interruption: reconnect automatically with backoff.
+    if (chatRetries < 6) {
+      const delay = Math.min(30000, 1000 * 2 ** chatRetries) + Math.floor(Math.random() * 500);
+      chatRetries++;
+      status.textContent = 'Connection lost. Reconnecting in ' + Math.round(delay / 1000) + ' s...';
+      chatRetryTimer = setTimeout(() => {
+        chatRetryTimer = null;
+        if (currentProject === project && currentUser === user) openChat();
+      }, delay);
+      return;
+    }
+
     status.replaceChildren(
       el('span', '', 'Connection closed. '),
-      flagButton('Reconnect', openChat)
+      flagButton('Reconnect', () => { chatRetries = 0; openChat(); })
     );
   });
 
@@ -1274,6 +1448,7 @@ function setEditorLayoutMode(tab) {
 
 function chooseTab(tab) {
   if (isGuest() && !GUEST_ONLY_TABS.includes(tab)) tab = 'preview';
+  if (!isGuest() && !isProjectMember() && !['preview', 'console', 'flags'].includes(tab)) tab = 'preview';
   setEditorLayoutMode(tab);
   if (consoleProject !== editorSession) {
     consoleEntries = [];
@@ -1361,6 +1536,24 @@ panel.append(preview);
 
 
 
+const ROLE_LABELS = {
+  viewer: 'Viewer (read-only)',
+  editor: 'Editor',
+  admin: 'Admin'
+};
+
+function roleSelect(value, allowAdmin) {
+  const select = el('select');
+  for (const role of ['viewer', 'editor', 'admin']) {
+    if (role === 'admin' && !allowAdmin && value !== 'admin') continue;
+    const option = el('option', '', ROLE_LABELS[role]);
+    option.value = role;
+    option.selected = role === value;
+    select.append(option);
+  }
+  return select;
+}
+
 async function loadMembers() {
   const project = currentProject;
   const user = currentUser;
@@ -1375,59 +1568,84 @@ async function loadMembers() {
     if (project !== currentProject || user !== currentUser) return;
 
     const members = result.members || [];
-    const isOwner = project.ownerId === user.id;
+    const myRole = result.role || project.role;
+    const isOwner = myRole === 'owner';
+    const canManage = isOwner || myRole === 'admin';
 
     panel.replaceChildren(el('h3', '', 'Project Members'));
 
+    const memberRequest = async (url, options) => {
+      try {
+        await api(url, options);
+        await loadMembers();
+      } catch (error) {
+        setStatus(error.message);
+        alert(error.message);
+      }
+    };
+
     for (const member of members) {
       const row = el('div', 'member-row');
-      row.append(
-        el('span', '', `${member.username} (${member.role})`)
-      );
+      row.append(el('span', '', `${member.username} (${member.role})`));
+      const memberUrl = `/api/projects/${projectId}/members/${encodeURIComponent(member.id)}`;
 
-      if (isOwner && member.role !== 'owner') {
+      // Only the owner may change or remove admins; nobody changes the owner.
+      const manageable = canManage && member.role !== 'owner' &&
+        member.id !== user.id && (isOwner || member.role !== 'admin');
+
+      if (manageable) {
+        const select = roleSelect(member.role, isOwner);
+        select.setAttribute('aria-label', `Role of ${member.username}`);
+        select.addEventListener('change', () => memberRequest(memberUrl, {
+          method: 'PATCH',
+          body: JSON.stringify({ role: select.value })
+        }));
+
         const remove = el('button', 'ghost danger', 'Remove');
-
-        remove.addEventListener('click', async () => {
+        remove.addEventListener('click', () => memberRequest(memberUrl, { method: 'DELETE' }));
+        row.append(select, remove);
+      } else if (member.id === user.id && member.role !== 'owner') {
+        const leave = el('button', 'ghost danger', 'Leave project');
+        leave.addEventListener('click', async () => {
+          if (!confirm('Leave this project? You will lose access to it.')) return;
           try {
-            await api(
-              `/api/projects/${projectId}/members/${encodeURIComponent(member.id)}`,
-              { method: 'DELETE' }
-            );
-            await loadMembers();
+            await api(memberUrl, { method: 'DELETE' });
+            editorSession = null;
+            closeProject();
+            refresh();
           } catch (error) {
             setStatus(error.message);
           }
         });
-
-        row.append(remove);
+        row.append(leave);
       }
 
       panel.append(row);
     }
 
-    if (isOwner) {
+    if (canManage) {
+      const form = el('div', 'member-add');
       const input = el('input');
       input.placeholder = 'Teammate username';
+      input.setAttribute('aria-label', 'Teammate username');
+
+      // Least privilege by default: new members start as viewers.
+      const role = roleSelect('viewer', isOwner);
+      role.setAttribute('aria-label', 'Role for the new member');
 
       const add = el('button', 'primary', 'Add member');
-
       add.addEventListener('click', async () => {
         const username = input.value.trim();
         if (!username) return;
-
-        try {
-          await api(`/api/projects/${projectId}/members`, {
-            method: 'POST',
-            body: JSON.stringify({ username })
-          });
-          await loadMembers();
-        } catch (error) {
-          setStatus(error.message);
-        }
+        await memberRequest(`/api/projects/${projectId}/members`, {
+          method: 'POST',
+          body: JSON.stringify({ username, role: role.value })
+        });
       });
 
-      panel.append(input, add);
+      form.append(input, role, add);
+      panel.append(form,
+        el('p', 'muted', 'Viewers can open the project and read code, flags and chat, but cannot change anything.'));
     }
   } catch (error) {
     if (project !== currentProject || user !== currentUser) return;
@@ -1803,7 +2021,7 @@ function showNotImplemented() { if (closeProject()) setStatus('This section will
 $('#newProject').addEventListener('click', () => { $('#formError').textContent = ''; $('#projectDialog').showModal(); $('#projectName').focus(); });
 $('#closeDialog').addEventListener('click', () => $('#projectDialog').close()); $('#cancelDialog').addEventListener('click', () => $('#projectDialog').close());
 $('#projectForm').addEventListener('submit', async event => { event.preventDefault(); const form = event.currentTarget; if (!form.reportValidity()) return; const formData = new FormData(form); try { await api('/api/projects', { method: 'POST', body: JSON.stringify({ name: formData.get('name'), description: formData.get('description'), visibility: formData.get('visibility') }) }); $('#projectDialog').close(); form.reset(); await refresh(); } catch (e) { $('#formError').textContent = e.message; } });
-$('#search').addEventListener('input', renderProjects); $('#visibilityFilter').addEventListener('change', renderProjects); $('#backDashboard').addEventListener('click', closeProject);
+$('#search').addEventListener('input', scheduleRefresh); $('#visibilityFilter').addEventListener('change', () => refresh()); $('#backDashboard').addEventListener('click', closeProject);
 document.querySelectorAll('[data-file]').forEach(b => b.addEventListener('click', () => chooseFile(b.dataset.file))); document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => chooseTab(b.dataset.tab))); $('#runPreview').addEventListener('click', () => chooseTab('preview'));
 $('#navProjects').addEventListener('click', () => {
   selectProjectView('mine');
