@@ -86,6 +86,34 @@ test('X-Forwarded-For is ignored unless TRUST_PROXY=1', async () => {
   } finally { await srv.stop(); }
 });
 
+test('behind a proxy, forged X-Forwarded-For entries cannot dodge limits', async () => {
+  // One trusted proxy appends the real address; the client forges the rest.
+  const srv = await spawnServer({ RATE_LIMIT_AUTH: '2', TRUST_PROXY: '1' });
+  try {
+    const attempt = (forged, real) => fetch(`${srv.url}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': `${forged}, ${real}` },
+      body: JSON.stringify({ username: 'alice', password: PASSWORD }),
+    }).then(r => r.status);
+    const attacker = [await attempt('1.1.1.1', '203.0.113.7'), await attempt('2.2.2.2', '203.0.113.7'), await attempt('3.3.3.3', '203.0.113.7')];
+    assert.deepEqual(attacker, [200, 200, 429]);
+    // A different real client is not affected.
+    assert.equal(await attempt('1.1.1.1', '198.51.100.9'), 200);
+  } finally { await srv.stop(); }
+});
+
+test('CLIENT_IP_HEADER is used when configured', async () => {
+  const srv = await spawnServer({ RATE_LIMIT_AUTH: '1', TRUST_PROXY: '1', CLIENT_IP_HEADER: 'true-client-ip' });
+  try {
+    const attempt = ip => fetch(`${srv.url}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'true-client-ip': ip, 'x-forwarded-for': '9.9.9.9' },
+      body: JSON.stringify({ username: 'alice', password: PASSWORD }),
+    }).then(r => r.status);
+    assert.deepEqual([await attempt('203.0.113.7'), await attempt('203.0.113.7'), await attempt('198.51.100.9')], [200, 429, 200]);
+  } finally { await srv.stop(); }
+});
+
 test('database down: 503 on API, 200 on health, process survives', async () => {
   const srv = await spawnServer({
     DATABASE_URL: 'postgres://x@127.0.0.1:1/devcollab_test',

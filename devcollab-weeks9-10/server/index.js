@@ -739,7 +739,9 @@ async function handleAPI(req, res, url) {
     // ?gc=1 forces a full garbage collection first when the server runs with
     // --expose-gc, so heap numbers reflect live data (memory-leak checks).
     if (url.searchParams.get('gc') === '1' && typeof global.gc === 'function') global.gc();
-    return send(res, 200, metrics());
+    // clientIp shows how this request's address was resolved, to verify
+    // the proxy settings (TRUST_PROXY / CLIENT_IP_HEADER) after deploying.
+    return send(res, 200, { ...metrics(), clientIp: clientIp(req) });
   }
 
   // Rate limits: per session (or IP for anonymous users), plus a looser

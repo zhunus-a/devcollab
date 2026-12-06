@@ -85,7 +85,8 @@ Rules that apply everywhere:
    - API requests per session/IP and per IP
    - WebSocket connections per IP
 
-   `X-Forwarded-For` is trusted only when `TRUST_PROXY=1`.
+   `X-Forwarded-For` is trusted only behind a configured proxy
+   (`TRUST_PROXY`), and only the entries those proxies appended.
 7. **CSRF.** Cookies are `SameSite=Lax`, and state-changing API requests with
    a foreign `Origin` are refused. Set `COOKIE_SECURE=1` behind HTTPS.
 8. **Login hardening.** Asynchronous scrypt (no event-loop blocking), a dummy
@@ -197,7 +198,8 @@ Things to expect after upgrading:
 | `RATE_LIMIT_WS_CONNECT` | 60 per min | WebSocket handshakes per IP |
 | `MAX_WS_CONNECTIONS` | 10000 | WebSockets per instance |
 | `WS_RECHECK_MS` | 15000 | Batched WebSocket re-validation interval |
-| `TRUST_PROXY` | off | `1` = use `X-Forwarded-For` (only behind a proxy) |
+| `TRUST_PROXY` | off | Number of trusted proxies; the client address is that many entries from the right of `X-Forwarded-For` (forged entries on the left are ignored) |
+| `CLIENT_IP_HEADER` | unset | With `TRUST_PROXY`: header set by the edge proxy that holds the client address (e.g. `true-client-ip`) |
 | `COOKIE_SECURE` | off | `1` = `Secure` cookies (HTTPS) |
 | `METRICS_TOKEN` | unset | Enables `/api/metrics` |
 | `ANALYTICS_CACHE_MS` | 15000 | Analytics cache TTL (0 disables) |
