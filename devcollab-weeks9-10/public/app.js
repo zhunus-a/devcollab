@@ -750,6 +750,7 @@ function canLeaveEditor() {
 
 function closeProject() {
   if (!canLeaveEditor()) return false;
+  setEditorFullscreen(false);
   stopMeeting();
   stopChat();
 
@@ -2228,3 +2229,54 @@ initializeAuth();
 $('#navAnalytics').addEventListener('click', () => {
   showAnalytics();
 });
+
+// ------------------------------------------------------ full-screen editor
+// Uses the browser's Fullscreen API when available (hides the browser UI);
+// otherwise the editor fills the window. Esc or the button leaves it.
+function isEditorFullscreen() {
+  return document.body.classList.contains('editor-fullscreen');
+}
+
+function setEditorFullscreen(on) {
+  const layout = $('.editor-layout');
+  document.body.classList.toggle('editor-fullscreen', on);
+  $('#fullscreenButton').textContent = on ? '✕ Exit full screen' : '⛶ Full screen';
+  $('#fullscreenButton').setAttribute('aria-pressed', String(on));
+  if (!on) {
+    layout.classList.remove('panels-hidden');
+    $('#togglePanels').textContent = 'Hide panels';
+    $('#togglePanels').setAttribute('aria-pressed', 'false');
+  }
+  if (on && !document.fullscreenElement && layout.requestFullscreen) {
+    layout.requestFullscreen().catch(() => {}); // the CSS layout still applies
+  } else if (!on && document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+  if (typeof monacoEditor !== 'undefined' && monacoEditor) requestAnimationFrame(() => monacoEditor.layout());
+  (monacoEditor || $('#codeContent')).focus?.();
+}
+
+$('#fullscreenButton').addEventListener('click', () => setEditorFullscreen(!isEditorFullscreen()));
+
+$('#togglePanels').addEventListener('click', () => {
+  const hidden = $('.editor-layout').classList.toggle('panels-hidden');
+  $('#togglePanels').textContent = hidden ? 'Show panels' : 'Hide panels';
+  $('#togglePanels').setAttribute('aria-pressed', String(hidden));
+  if (monacoEditor) requestAnimationFrame(() => monacoEditor.layout());
+});
+
+// Esc in browser full screen exits it; keep the layout in step.
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && isEditorFullscreen()) setEditorFullscreen(false);
+});
+
+document.addEventListener('keydown', event => {
+  if ($('#editorView').classList.contains('hidden')) return;
+  if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key === 'Enter') {
+    event.preventDefault();
+    setEditorFullscreen(!isEditorFullscreen());
+  } else if (event.key === 'Escape' && isEditorFullscreen() && !document.fullscreenElement &&
+             !document.querySelector('dialog[open]') && !event.target.closest?.('.monaco-editor')) {
+    setEditorFullscreen(false);
+  }
+}, true);
