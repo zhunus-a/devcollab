@@ -81,8 +81,8 @@ select:focus-visible {
 
 .sidebar-foot {
     display: flex;
-    align-items: center;
-    gap: 10px;
+    flex-direction: column;
+    gap: 14px;
     margin-top: auto;
     border-top: 1px solid #303c4c;
     padding: 20px 10px 0;
@@ -95,7 +95,57 @@ select:focus-visible {
     margin-top: 3px
 }
 
+.sidebar-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0
+}
+
+.sidebar-profile-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0
+}
+
+.sidebar-profile-text #currentUsername {
+    color: #fff;
+    margin-bottom: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
+}
+
+.sidebar-profile-text #currentUsername:empty {
+    display: none
+}
+
+.sidebar-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px
+}
+
+.sidebar-actions button {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 9px;
+    border: 1px solid #303c4c;
+    background: transparent;
+    color: #c8d0e2;
+    text-align: left;
+    cursor: pointer
+}
+
+.sidebar-actions button:hover {
+    background: #292560;
+    border-color: #292560;
+    color: #fff
+}
+
 .avatar {
+    flex-shrink: 0;
     background: #7365ed;
     color: #fff;
     border-radius: 100%;
@@ -633,7 +683,7 @@ legend {
 .auth-card button { padding: 12px; cursor: pointer; }
 #authError { color: #c62828; }
 #currentUsername { font-weight: bold; margin-bottom: 8px; }
-#logoutButton { cursor: pointer; padding: 8px; }
+#logoutButton { cursor: pointer; }
 #appShell.hidden, #authScreen.hidden { display: none !important; }
 
 /* Guest mode: hide everything that needs an account */
@@ -1792,7 +1842,7 @@ body.project-nonmember .project-member-only { display: none !important; }
 #authForm[hidden], #switchAuth[hidden], #codeForm[hidden], .account-form[hidden] { display: none !important; }
 #codeError { color: #c62828; }
 #codeHelp { margin: 0; color: #374151; }
-#accountButton { cursor: pointer; padding: 8px; }
+#accountButton { cursor: pointer; }
 .account-summary { color: #374151; }
 .account-form { display: grid; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
 .account-form h3 { margin: 0; font-size: 16px; }
